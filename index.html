@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#1c1520;--panel:#291f2e;--deep:#130e16;--line:#43324a;--ink:#f6eef3;--mute:#b6a2b4;--acc:#eeaac6;--red:#e23b3b;--bad:#e23b3b;--sea:#6e4a6f}
+:root{--chip:#3a2b40;--track:#3d2d43;color-scheme:dark;--bg:#1c1520;--panel:#291f2e;--deep:#130e16;--line:#43324a;--ink:#f6eef3;--mute:#b6a2b4;--acc:#eeaac6;--red:#e23b3b;--bad:#e23b3b;--sea:#6e4a6f}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{scroll-padding-top:90px}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Outfit,system-ui,sans-serif;overflow-x:clip}
@@ -78,8 +78,9 @@ h2 .more{margin-left:auto;border:1.5px solid var(--line);border-radius:12px;padd
 <main><div class="wrap" id="view"></div></main>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--deep);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav .wrap{display:grid;grid-template-columns:repeat(6,1fr);height:66px}
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;background:var(--deep);border:1px solid var(--line);border-radius:26px;max-width:620px;margin:0 auto}
+nav .wrap{padding:0 6px}
+nav .wrap{display:grid;grid-template-columns:repeat(6,1fr);height:62px}
 nav a.scanbtn svg{background:var(--acc);color:var(--deep);border-radius:12px;padding:4px;width:34px;height:34px;stroke:var(--deep)}
 nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--mute);font-size:12px;font-weight:700}
 nav a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -109,14 +110,14 @@ nav a.on{color:var(--acc)}
 .grp{background:var(--panel);border-radius:18px;padding:6px 16px;margin-top:14px}
 .grp .gh{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-weight:800;font-size:22px}
 .ring{--p:0;width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:800;
- background:radial-gradient(closest-side,var(--bg) 79%,transparent 80%),conic-gradient(var(--acc) calc(var(--p)*1%),#3d2d43 0)}
+ background:radial-gradient(closest-side,var(--bg) 79%,transparent 80%),conic-gradient(var(--acc) calc(var(--p)*1%),var(--track) 0)}
 .srow{display:flex;align-items:center;gap:14px;padding:12px 0;text-decoration:none}
 .srow+.srow{border-top:1px solid #3c3d48}
 .badge{width:50px;height:50px;border-radius:50%;background:var(--ink);color:var(--deep);display:grid;place-items:center;text-align:center;font-weight:800;font-size:12px;line-height:1.05;flex:none}
 .srow .info{flex:1}
 .srow .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
 .srow .top span:last-child{flex:none;color:var(--mute);font-weight:600}
-.bar{height:6px;background:#3d2d43;border-radius:9px;margin-top:8px;overflow:hidden}
+.bar{height:6px;background:var(--track);border-radius:9px;margin-top:8px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc);border-radius:9px}
 </style>
 
@@ -154,7 +155,7 @@ nav a.on{color:var(--acc)}
 .pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .pg div{background:var(--panel);border-radius:10px;padding:6px 8px;font-size:15px;font-weight:700}
 .pg b{display:block;font-size:11px;color:var(--mute);font-weight:700}
-.chip{background:#3a2b40;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
+.chip{background:var(--chip);border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
 .check{width:44px;height:44px;border-radius:50%;border:2.5px solid var(--mute);display:grid;place-items:center;flex:none;font-weight:800}
 .check.on{background:var(--acc);border-color:var(--acc);color:var(--deep)}
 </style>
@@ -213,6 +214,32 @@ textarea{height:120px;padding:10px;font-size:13px}
 .login{max-width:420px;margin:30px auto 0}
 .login input{display:block;width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--deep);padding:0 14px;font-size:16px;margin-top:6px}
 .err{color:#ff8f8f;font-weight:700;font-size:14px;margin-top:8px}
+.bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(min-width:700px){.bento{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{background:var(--panel);border-radius:18px;padding:14px;text-decoration:none;display:block;text-align:left;width:100%}
+.tile .k{font-size:12px;color:var(--mute);font-weight:600}
+.tile .v{font-size:26px;font-weight:800;line-height:1.15;margin-top:2px}
+.tile.big{grid-column:span 2;background:var(--acc);color:var(--deep)}
+.tile.big .k{color:var(--deep);opacity:.75}.tile.big .v{font-size:34px}
+.tile.wide{grid-column:span 2}
+.lsplit{display:flex;height:12px;border-radius:6px;overflow:hidden;margin-top:8px;background:var(--track)}
+.hello{font:400 34px/1 Bangers,Outfit,sans-serif;letter-spacing:.04em;color:var(--acc);margin:18px 0 0}
+.album{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin-top:14px;padding-bottom:6px;scrollbar-width:none}
+.album::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;scroll-snap-align:center;background:var(--panel);border-radius:18px;padding:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:520px}
+@media(min-width:700px){.page{flex-basis:calc(50% - 7px)}}
+.slot{aspect-ratio:220/307;border-radius:7px;border:2px dashed var(--sea);display:grid;place-items:center;text-align:center;font-size:12px;font-weight:700;color:var(--mute);line-height:1.3;padding:4px;width:100%}
+.slot b{display:block;font:400 18px Bangers,Outfit,sans-serif;letter-spacing:.04em;color:var(--ink)}
+.pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px;font-weight:700;color:var(--mute);font-size:14px}
+.pager button{width:44px;height:44px;border-radius:50%;background:var(--panel);font-size:20px;color:var(--ink)}
+.shelf{display:flex;align-items:flex-end;gap:7px;overflow-x:auto;padding:0 4px;border-bottom:5px solid var(--sea);min-height:180px}
+.spine{flex:0 0 48px;height:var(--h);background:var(--track);border-radius:6px 6px 0 0;position:relative;overflow:hidden;text-decoration:none}
+.spine i{position:absolute;left:0;right:0;bottom:0;height:var(--f);background:var(--acc)}
+.spine span{position:absolute;top:8px;left:0;right:0;writing-mode:vertical-rl;margin:0 auto;font:400 17px Bangers,Outfit,sans-serif;letter-spacing:.06em;color:var(--ink);text-shadow:0 1px 2px #0008;z-index:1}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
+.sw button{width:46px;height:46px;border-radius:50%;border:3px solid transparent}
+.sw button.on{border-color:var(--ink)}
+.sw .bgsw{width:auto;border-radius:14px;padding:0 14px;color:#f6eef3;font-weight:700;font-size:14px}
 </style>
 <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true"><div id="sheetIn"></div></div>
 <div id="toast" class="toast hidden"></div>
@@ -232,7 +259,15 @@ const SPN=48,SPC=8;
 let CAT=null,IMGN=0,PR=null;
 // state
 let S=LS.get('op-state',{own:{},ts:{},fav:[],decks:[],val:{}});
-let PREF=LS.get('op-pref',{lang:'e',view:'list',tab:'main',hideDone:false});
+let PREF=LS.get('op-pref',{lang:'e',view:'album',tab:'main',hideDone:false});
+if(!PREF.v2){PREF.view='album';PREF.v2=1;LS.set('op-pref',PREF)}
+const ACCENTS={rose:['Rosé','#eeaac6'],lavendel:['Lavendel','#c4b3f2'],mint:['Mint','#8fdcc2'],pfirsich:['Pfirsich','#f6bb94'],himmel:['Himmelblau','#9fcaf2']};
+const GROUNDS={pflaume:['Pflaume',{bg:'#1c1520',panel:'#291f2e',deep:'#130e16',line:'#43324a',mute:'#b6a2b4',sea:'#6e4a6f',chip:'#3a2b40',track:'#3d2d43',ink:'#f6eef3'}],
+  nacht:['Mitternacht',{bg:'#121826',panel:'#1b2336',deep:'#0b101b',line:'#2d3a54',mute:'#a2afc6',sea:'#45608c',chip:'#26324b',track:'#2b3754',ink:'#eef2f8'}],
+  graphit:['Graphit',{bg:'#19191b',panel:'#252528',deep:'#101012',line:'#3b3b41',mute:'#abaab2',sea:'#5c5c66',chip:'#303036',track:'#38383f',ink:'#f2f2f4'}]};
+function applyTheme(){const r=document.documentElement.style,g=(GROUNDS[PREF.ground]||GROUNDS.pflaume)[1],a=(ACCENTS[PREF.accent]||ACCENTS.rose)[1];
+  for(const k in g)r.setProperty('--'+k,g[k]);r.setProperty('--acc',a);document.querySelector('meta[name=theme-color]')?.setAttribute('content',g.deep)}
+applyTheme();
 let ui={q:'',sq:'',cq:'',quick:false,filt:{st:'all',v:[],r:[],c:[],t:[]},sort:'no'};
 const savePref=()=>LS.set('op-pref',PREF);
 const cache=()=>LS.set('op-state',S);
@@ -329,27 +364,37 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.remove('hidden')
 
 // ---------- views ----------
 function vStart(){
-  let uniq=0,all=0,usd=0,eur=0;
-  for(const id in S.own){if(!CAT.cards[id])continue;const t=cnt(id);if(!t)continue;uniq++;all+=t;const v=S.val[id]||{};
-    if(v.w||v.p)eur+=t*(+(v.p||v.w));if(priceOf(id)!=null)usd+=t*priceOf(id)}
-  const best=Object.keys(S.own).filter(i=>CAT.cards[i]&&cnt(i)).map(i=>[i,bestVal(i)]).filter(x=>x[1]).sort((a,b)=>(b[1].x*(b[1].e?1.08:1))-(a[1].x*(a[1].e?1.08:1))).slice(0,5);
+  let uniq=0,all=0,mk=0,mkPrev=0,eur=0;const byL={e:0,j:0,c:0};
+  for(const id in S.own){if(!CAT.cards[id])continue;for(const l in S.own[id])byL[l]=(byL[l]||0)+S.own[id][l];
+    const t=cnt(id);if(!t)continue;uniq++;all+=t;const v=S.val[id]||{};if(v.w||v.p)eur+=t*(+(v.p||v.w));
+    const pr=priceOf(id);if(pr!=null){mk+=t*pr;const w=wk(id);mkPrev+=t*(w!=null&&w>-100?pr/(1+w/100):pr)}}
+  const tot=byL.e+byL.j+byL.c||1,chg=mkPrev?(mk-mkPrev)/mkPrev*100:null;
+  const sp=CAT.sets.filter(setRegOK).map(st=>[st,prog(st)]).filter(([,p])=>p.t);
+  const done=sp.filter(([,p])=>p.h===p.t).length,near=sp.filter(([st,p])=>p.h&&p.t-p.h>0&&!['promo','special'].includes(st.k)).sort((a,b)=>(a[1].t-a[1].h)-(b[1].t-b[1].h)).slice(0,3);
+  const best=Object.keys(S.own).filter(i=>CAT.cards[i]&&cnt(i)).map(i=>[i,bestVal(i)]).filter(x=>x[1]).sort((a,b)=>b[1].x-a[1].x).slice(0,5);
   const recent=Object.keys(S.ts).filter(i=>CAT.cards[i]&&cnt(i)).sort((a,b)=>S.ts[b]-S.ts[a]).slice(0,15);
   const favs=S.fav.filter(i=>CAT.cards[i]&&regOK(i));
-  return`<label class="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Luffy, OP01-001, Nami SEC …" value="${esc(ui.q)}" autocomplete="off"></label>
+  const LC={e:'var(--acc)',j:'var(--mute)',c:'var(--sea)'};
+  return`<div class="hello">Deine Sammlung</div>
+  <label class="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Luffy, OP01-001, Nami SEC …" value="${esc(ui.q)}" autocomplete="off"></label>
   <div id="res">${results()}</div>
-  <div class="value">
-    <div class="box"><span>Meine Karten auf ${LANG[PREF.lang]}</span><b>${all.toLocaleString('de-DE')}</b><span>${uniq.toLocaleString('de-DE')} verschiedene</span></div>
-    <div class="box"><span>Meine eigenen Werte</span><b>${fmtE(eur)||'0,00 €'}</b><span>PSA 10 oder eigener Wert</span></div>
-    <div class="box"><span>${PREF.lang==='c'?'Marktwert':SRC[PREF.lang]+'-Richtwert'}</span><b>${PREF.lang==='c'?'–':fmtE(usd)||'0,00 €'}</b><span>${PREF.lang==='c'?'keine Preisquelle für Chinesisch':(PREF.lang==='j'?'japanischer Shoppreis':'Trendpreis')+', Stand '+CAT.priceDate}</span></div>
+  <div class="bento">
+    <div class="tile big"><div class="k">${PREF.lang==='c'?'Eigene Werte (Chinesisch)':'Wert auf '+LANG[PREF.lang]+' · '+SRC[PREF.lang]}</div><div class="v">${PREF.lang==='c'?(fmtE(eur)||'0,00 €'):(fmtE(mk)||'0,00 €')}</div><div class="k">${chg!=null&&Math.abs(chg)>=0.05?(chg>0?'▲ +':'▼ ')+chg.toLocaleString('de-DE',{maximumFractionDigits:1})+' % diese Woche':'Stand '+CAT.priceDate}</div></div>
+    <a class="tile" href="#sets"><div class="k">Karten (${LANG[PREF.lang]})</div><div class="v">${all.toLocaleString('de-DE')}</div><div class="k">${uniq.toLocaleString('de-DE')} verschiedene</div></a>
+    <a class="tile" href="#sets"><div class="k">Sets komplett</div><div class="v">${done}</div><div class="k">von ${sp.length}</div></a>
+    <div class="tile wide"><div class="k">Sprachen in der Sammlung</div><div class="lsplit">${['e','j','c'].map(l=>`<i style="width:${byL[l]/tot*100}%;background:${LC[l]}"></i>`).join('')}</div>
+      <div class="k" style="margin-top:6px">${['e','j','c'].map(l=>`<span style="color:${LC[l]}">●</span> ${{e:'EN',j:'JP',c:'CN'}[l]} ${byL[l].toLocaleString('de-DE')}`).join(' · ')}</div></div>
+    <div class="tile wide"><div class="k">Fast komplett</div>${near.length?near.map(([st,p])=>`<a href="#set-${st.c}" style="display:flex;justify-content:space-between;text-decoration:none;margin-top:6px;font-weight:700"><span>${esc(st.c)} · ${esc(st.n)}</span><span style="color:var(--acc);flex:none;margin-left:8px">noch ${p.t-p.h}</span></a>`).join(''):'<div class="k" style="margin-top:6px">Sobald du Karten abhakst, siehst du hier, welche Sets fast voll sind.</div>'}</div>
   </div>
-  <h2>MEINE FAVORITEN <span class="n">${favs.length}</span><a class="more" href="#favoriten">ALLE ANSEHEN ›</a></h2>
+  ${eur&&PREF.lang!=='c'?`<div class="note">Eigene Werte (PSA 10 / eingetragen): ${fmtE(eur)}</div>`:''}
+  <h2>FAVORITEN <span class="n">${favs.length}</span><a class="more" href="#favoriten">ALLE ›</a></h2>
   ${favs.length?`<div class="strip">${favs.slice(0,20).map(i=>`<button data-card="${i}">${img(i,cnt(i)?'':'miss')}</div></button>`).join('')}</div>`:'<div class="empty">Tippe bei einer Karte auf ♡, um sie hier zu sammeln.</div>'}
-  <h2>MEINE BESTEN KARTEN</h2>
+  <h2>WERTVOLLSTE KARTEN</h2>
   <div class="box">${best.length?best.map(([i,b])=>`<button class="row" style="width:100%;text-align:left" data-card="${i}"><div style="width:52px">${img(i)}</div></div><div class="grow"><div class="nm">${esc(C(i)[1])}</div><div class="sub"><span class="tag ${b.l==='PSA 10'?'acc':''}">${b.l}</span>${esc(C(i)[0])}</div></div><div class="price">${fmtE(b.x)}<div>${wkChip(i)}</div></div></button>`).join(''):'<div class="empty">Sobald du Karten abhakst, erscheinen hier die wertvollsten.</div>'}</div>
   ${movers()}
   <h2>ZULETZT HINZUGEFÜGT</h2>
   ${recent.length?`<div class="strip">${recent.map(i=>`<button data-card="${i}">${img(i)}</div></button>`).join('')}</div>`:'<div class="empty">Noch keine Karten abgehakt.</div>'}
-  <h2>MEINE DECKS <span class="n">${S.decks.length}</span><a class="more" href="#decks">ALLE ANSEHEN ›</a></h2>
+  <h2>DECKS <span class="n">${S.decks.length}</span><a class="more" href="#decks">ALLE ›</a></h2>
   <div class="box">${S.decks.length?S.decks.map(deckRow).join(''):'<div class="empty">Noch kein Deck angelegt.</div>'}</div>`;
 }
 function results(){
@@ -361,7 +406,16 @@ function results(){
   return`<div class="grid">${out.map(cell).join('')}</div>`;
 }
 const GORD=[['premium','Premium Booster','PRB'],['booster','Booster Packs','OP'],['extra','Extra Booster','EB'],['deck','Starter & Ultra Decks','ST'],['promo','Promo','P'],['special','Spezial','SP']];
+function shelfRows(){
+  const q=ui.sq.trim().toLowerCase();
+  return GORD.map(([k,label,id])=>{const rows=CAT.sets.filter(s=>s.k===k&&(!q||(s.n+' '+s.c).toLowerCase().includes(q))).map(s=>[s,prog(s)]).filter(([s,p])=>!(PREF.hideDone&&p.t&&p.h===p.t));
+    if(!rows.length)return'';
+    return`<section class="sg" id="g-${id}"><h3 class="gt">${label}<small>${rows.length} Sets</small></h3><div class="shelf">${rows.map(([s,p],n)=>{const pc=p.t?p.h/p.t*100:0;
+      return`<a class="spine" href="#set-${s.c}" title="${esc(s.n)}" style="--h:${135+((n*37)%40)}px;--f:${pc}%;${p.t?'':'opacity:.35'}"><i></i><span>${esc(s.c.replace(/-/g,''))}</span></a>`}).join('')}</div>
+    <div class="note">Füllhöhe = Fortschritt auf ${LANG[PREF.lang]}. Tippe auf einen Buchrücken.</div></section>`}).join('')||'<div class="empty" style="margin-top:16px">Kein Set gefunden.</div>';
+}
 function setRows(){
+  if(PREF.setsView==='shelf')return shelfRows();
   const q=ui.sq.trim().toLowerCase();
   const out=GORD.map(([k,label,id])=>{
     const sets=CAT.sets.filter(s=>s.k===k&&(!q||(s.n+' '+s.c).toLowerCase().includes(q)));
@@ -380,7 +434,8 @@ function setRows(){
 function vSets(){
   return`<label class="search"><span aria-hidden="true">🔍</span><input id="sq" type="search" placeholder="Set suchen: OP-05, Egghead, Luffy …" value="${esc(ui.sq)}" autocomplete="off"></label>
   <div class="jump">${GORD.map(([k,l,id])=>`<a href="#sets" data-jump="g-${id}">${id==='SP'?'Spezial':id==='P'?'Promo':id}</a>`).join('')}</div>
-  <div class="note">Fortschritt für <b>${LANG[PREF.lang]}</b>. Durchgestrichen = in dieser Region nicht erschienen.</div>
+  <div class="tools"><button class="btn ${PREF.setsView==='shelf'?'':'on'}" data-setsview="list">Liste</button><button class="btn ${PREF.setsView==='shelf'?'on':''}" data-setsview="shelf">Regal</button></div>
+  <div class="note">Fortschritt für <b>${LANG[PREF.lang]}</b>.${PREF.setsView==='shelf'?'':' Durchgestrichen = in dieser Region nicht erschienen.'}</div>
   <div id="slist">${setRows()}</div>`;
 }
 const codeParts=c=>{const m=c.match(/^([A-Z]+)-?(\d+)(.*)$/);return m?`${m[1]}<b>${m[2]}</b>`:`${esc(c.slice(0,6))}<b>★</b>`};
@@ -409,6 +464,7 @@ function vSet(code){
   return`<div class="shead"><div class="ring" style="--p:${pc}">${pc}%</div><div><h1>${esc(s.n)}</h1><div class="sub">${esc(s.c)} · ${LANG[PREF.lang]} · ${p.h} von ${p.t} Karten</div>${s.note?`<div class="sub">${esc(s.note)}</div>`:''}</div></div>
   <div class="rar">${rs}</div>
   <div class="tools">
+    <button class="btn ${PREF.view==='album'?'on':''}" data-view="album">Album</button>
     <button class="btn ${PREF.view==='list'?'on':''}" data-view="list">Liste</button>
     <button class="btn ${PREF.view==='grid'?'on':''}" data-view="grid">Raster</button>
     <button class="btn line" data-act="filter">Filter${nf>0?' ('+nf+')':''}</button>
@@ -419,7 +475,14 @@ function vSet(code){
   <div id="cards">${cardsHtml(ids)}</div>
   <div class="note" style="margin-top:18px">Kartenbilder: offizielle Kartenliste von Bandai. Preise: ${PREF.lang==='j'?'Yuyu-tei (Japan), in Euro umgerechnet':PREF.lang==='c'?'keine Preisquelle für Chinesisch':'Cardmarket-Trend'}, Stand ${CAT.priceDate}.</div>`;
 }
-function cardsHtml(ids){return ids.length?(PREF.view==='grid'?`<div class="grid">${ids.map(cell).join('')}</div>`:`<div class="list">${ids.map(lrow).join('')}</div>`):'<div class="empty" style="margin-top:16px">Keine Karten gefunden.</div>'}
+function albumHtml(ids){
+  const pages=[];for(let k=0;k<ids.length;k+=9)pages.push(ids.slice(k,k+9));
+  return`<div class="album" id="album">${pages.map(pg=>`<div class="page">${pg.map(i=>{const c=C(i),n=cnt(i);
+    return n?`<button data-card="${i}" aria-label="${esc(c[1])} ${c[0]}">${img(i)}${S.fav.includes(i)?'<span class="fv">♥</span>':''}<span class="cnt">${n}</span></div></button>`
+    :`<button data-card="${i}" class="slot" aria-label="${esc(c[1])} ${c[0]} fehlt"><span><b>${c[0].split('-')[1]||c[0]}</b>${c[2]}${c[10]!=='Reg'?'<br>'+vname(c[10]):''}</span></button>`}).join('')}</div>`).join('')}</div>
+  <div class="pager"><button data-act="pgprev" aria-label="Vorherige Seite">‹</button><span id="pgnum">Seite 1 / ${pages.length}</span><button data-act="pgnext" aria-label="Nächste Seite">›</button></div>`;
+}
+function cardsHtml(ids){if(ids.length&&PREF.view==='album')return albumHtml(ids);return ids.length?(PREF.view==='grid'?`<div class="grid">${ids.map(cell).join('')}</div>`:`<div class="list">${ids.map(lrow).join('')}</div>`):'<div class="empty" style="margin-top:16px">Keine Karten gefunden.</div>'}
 function cell(id){const c=C(id),n=cnt(id),fav=S.fav.includes(id);
   return`<button data-card="${id}" aria-label="${esc(c[1])} ${c[0]}">${img(id,n?'':'miss')}${fav?'<span class="fv">♥</span>':''}${n?`<span class="cnt">${n}</span>`:''}</div><div class="no">${c[0]} · ${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}</div></button>`}
 function lrow(id){const c=C(id),n=cnt(id),b=bestVal(id);
@@ -478,9 +541,13 @@ function drawSent(){const el=$('#sent');if(!el)return;el.innerHTML=sentList.slic
 function vProfil(){return`<h2>KONTO</h2><div class="box">${uid?`<div>Angemeldet – deine Sammlung ist auf allen Geräten synchron.</div><div class="tools"><a class="btn on" href="#empfang">📲 Scan-Empfang öffnen</a><button class="btn line" data-act="logout">Abmelden</button></div><div class="note">Scan-Empfang: Mit dem Handy scannen, die Karte erscheint hier auf diesem Gerät.</div>`:`<div>Nicht angemeldet – deine Sammlung liegt nur auf diesem Gerät.</div><div class="tools"><a class="btn on" href="#login">Anmelden</a></div>`}</div>
   <h2>SPRACHE & ANSICHT</h2><div class="box">
   <div class="fopts">${['e','j','c'].map(l=>`<button data-setlang="${l}" class="${PREF.lang===l?'on':''}">${LANG[l]}</button>`).join('')}</div>
-  <div class="fopts"><button data-view="list" class="${PREF.view==='list'?'on':''}">Liste</button><button data-view="grid" class="${PREF.view==='grid'?'on':''}">Raster</button>
+  <div class="fopts"><button data-view="album" class="${PREF.view==='album'?'on':''}">Album</button><button data-view="list" class="${PREF.view==='list'?'on':''}">Liste</button><button data-view="grid" class="${PREF.view==='grid'?'on':''}">Raster</button>
   <button data-act="hidedone" class="${PREF.hideDone?'on':''}">Vollständige Sets ausblenden</button></div>
   <div class="note">Englisch zeigt die globalen Sets, Japanisch und Chinesisch die Asia-Sets. Die Anzahl wird für jede Sprache getrennt gezählt.</div></div>
+  <h2>DESIGN</h2><div class="box">
+  <label class="f">Akzentfarbe (Überschriften, Knöpfe)</label><div class="sw">${Object.entries(ACCENTS).map(([k,[n,c]])=>`<button data-act="accent" data-v="${k}" class="${(PREF.accent||'rose')===k?'on':''}" style="background:${c}" aria-label="${n}" title="${n}"></button>`).join('')}</div>
+  <label class="f">Hintergrund</label><div class="sw">${Object.entries(GROUNDS).map(([k,[n,g]])=>`<button data-act="ground" data-v="${k}" class="bgsw ${(PREF.ground||'pflaume')===k?'on':''}" style="background:${g.panel}">${n}</button>`).join('')}</div>
+  <div class="note" style="margin-top:0">Gilt für dieses Gerät.</div></div>
   <h2>SICHERUNG</h2><div class="box">
   <div class="note" style="margin-top:0">Deine Sammlung wird automatisch online gespeichert. Zusätzlich kannst du eine Sicherung kopieren, zum Beispiel in eine Notiz.</div>
   <div class="tools"><button class="btn on" data-act="copy">Sicherung kopieren</button></div>
@@ -629,6 +696,7 @@ document.addEventListener('click',e=>{
   if(d.l){PREF.lang=d.l;savePref();render();return}
   if(d.tab){PREF.tab=d.tab;savePref();render();return}
   if(d.view){PREF.view=d.view;savePref();render();return}
+  if(d.setsview){PREF.setsView=d.setsview;savePref();render();return}
   if(d.scanmode){PREF.scanMode=d.scanmode;savePref();camStop();render();return}
   if(d.setlang){PREF.lang=d.setlang;savePref();render();return}
   if(d.card&&!t.closest('#sheet')){
@@ -641,6 +709,9 @@ document.addEventListener('click',e=>{
   if(d.dk){const dk=S.decks.find(x=>'#deck-'+x.id===location.hash);if(!dk)return;dk.cards[d.dk]=(dk.cards[d.dk]||0)+(+d.d);if(dk.cards[d.dk]<=0)delete dk.cards[d.dk];queueMeta();render();return}
   switch(d.act){
     case'close':closeSheet();break;
+    case'pgprev':case'pgnext':{const al=$('#album');if(al)al.scrollBy({left:(d.act==='pgnext'?1:-1)*al.clientWidth,behavior:'smooth'});break}
+    case'accent':PREF.accent=d.v;savePref();applyTheme();render();break;
+    case'ground':PREF.ground=d.v;savePref();applyTheme();render();break;
     case'skiplogin':LS.set('op-skiplogin',true);location.hash='#start';break;
     case'logout':sb&&sb.auth.signOut();break;
     case'camstop':camStop();$('#scanst').textContent='Kamera gestoppt.';break;
@@ -661,6 +732,7 @@ document.addEventListener('click',e=>{
   }
 });
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('scroll',e=>{if(e.target.id!=='album')return;const al=e.target,n=al.children.length,w=al.children[0]?.getBoundingClientRect().width||1;const k=Math.min(n,Math.round(al.scrollLeft/(w+14))+1);const el=$('#pgnum');if(el)el.textContent='Seite '+k+' / '+n},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').classList.contains('hidden'))closeSheet()});
 document.addEventListener('input',e=>{
   if(e.target.id==='q'){ui.q=e.target.value;$('#res').innerHTML=results();return}
