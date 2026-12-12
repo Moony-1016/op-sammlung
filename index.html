@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OP Sammlung</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OP Sammlung">
+<meta name="theme-color" content="#130e16">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1c1520;--panel:#291f2e;--deep:#130e16;--line:#43324a;--ink:#f6eef3;--mute:#b6a2b4;--acc:#eeaac6;--red:#e23b3b;--bad:#e23b3b;--sea:#6e4a6f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:90px}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Outfit,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:var(--deep);border-bottom:3px solid var(--acc);padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;align-items:center;gap:10px;height:60px}
+.back{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;font-size:24px}
+.logo{font:400 30px/1 Bangers,Outfit,sans-serif;letter-spacing:.05em;flex:1;color:var(--acc)}
+.logo small{display:block;font:700 11px Outfit,sans-serif;color:var(--mute);letter-spacing:.08em;margin-top:2px}
+.title{font:400 26px/1 Bangers,Outfit,sans-serif;letter-spacing:.05em;color:var(--acc);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.langs{display:flex;background:var(--deep);border-radius:12px;padding:3px}
+.langs button{height:38px;min-width:44px;padding:0 8px;border-radius:9px;font-weight:700;font-size:13px;color:var(--mute)}
+.langs button.on{background:var(--acc);color:var(--deep)}
+.sync{font-size:11px;color:var(--mute);text-align:right;padding:4px 16px 0;max-width:1000px;margin:0 auto;min-height:18px}
+</style>
+<header><div class="wrap">
+  <button class="back hidden" id="back" aria-label="Zurück">←</button>
+  <div class="logo" id="logo">OP Sammlung<small>One Piece Card Game</small></div>
+  <div class="title hidden" id="title"></div>
+  <div class="langs" id="langs" role="group" aria-label="Sprache">
+    <button data-l="e">EN</button><button data-l="j">JP</button><button data-l="c">CN</button>
+  </div>
+</div></header>
+<div class="sync" id="sync">Lade Karten …</div>
+
+<style>
+main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+h2{font:400 22px/1.1 Bangers,Outfit,sans-serif;letter-spacing:.05em;color:var(--acc);margin:26px 0 10px;display:flex;align-items:center;gap:10px}
+h2 .n{background:var(--panel);color:var(--ink);border-radius:8px;padding:2px 9px;font:700 13px Outfit,sans-serif}
+h2 .more{margin-left:auto;border:1.5px solid var(--line);border-radius:12px;padding:6px 12px;font:700 12px Outfit,sans-serif;color:var(--ink);text-decoration:none}
+.box{background:var(--panel);border-radius:18px;padding:16px}
+.search{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:999px;padding:0 18px;height:54px;margin-top:14px}
+.search input{flex:1;background:none;border:0;outline:0;font-size:16px;height:100%}
+.search input::placeholder{color:var(--mute)}
+.value{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.value .box b{display:block;font-size:28px;font-weight:800;line-height:1.1;margin-top:4px}
+.value .box span{font-size:12px;color:var(--mute);font-weight:600}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.strip>*{flex:none;width:108px;scroll-snap-align:start}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row .grow{flex:1}
+.row .nm{font-weight:700}
+.row .sub{font-size:13px;color:var(--mute)}
+.price{font-weight:800;text-align:right}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+.tag{display:inline-block;background:var(--deep);border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;margin-right:4px}
+.tag.acc{background:var(--red);color:#fff}
+</style>
+<main><div class="wrap" id="view"></div></main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--deep);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav .wrap{display:grid;grid-template-columns:repeat(6,1fr);height:66px}
+nav a.scanbtn svg{background:var(--acc);color:var(--deep);border-radius:12px;padding:4px;width:34px;height:34px;stroke:var(--deep)}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--mute);font-size:12px;font-weight:700}
+nav a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav a.on{color:var(--acc)}
+</style>
+<nav><div class="wrap">
+  <a href="#start" data-r="start"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Start</a>
+  <a href="#sets" data-r="sets"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Sets</a>
+  <a href="#scan" data-r="scan" class="scanbtn"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>Scan</a>
+  <a href="#favoriten" data-r="favoriten"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Favoriten</a>
+  <a href="#decks" data-r="decks"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="16" rx="2"/><path d="M3 7v12a2 2 0 0 0 2 2h10"/></svg>Decks</a>
+  <a href="#profil" data-r="profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profil</a>
+</div></nav>
+
+<style>
+.ci{aspect-ratio:220/307;border-radius:6px;background-color:var(--deep);background-repeat:no-repeat;position:relative;overflow:hidden}
+.ci.miss{opacity:.32;filter:grayscale(.6)}
+.ci .cnt{position:absolute;right:4px;bottom:4px;background:var(--red);color:#fff;font-weight:800;font-size:12px;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;padding:0 6px;box-shadow:0 1px 4px #0008}
+.ci .fv{position:absolute;left:4px;top:4px;font-size:13px;color:var(--red);text-shadow:0 1px 2px #000}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px}
+</style>
+
+<style>
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:10px -16px 0;padding:0 16px}
+.tabs button{flex:none;height:48px;padding:0 14px;font-weight:800;font-size:14px;color:var(--mute);border-bottom:3px solid transparent}
+.tabs button.on{color:var(--ink);border-color:var(--ink)}
+.grp{background:var(--panel);border-radius:18px;padding:6px 16px;margin-top:14px}
+.grp .gh{display:flex;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-weight:800;font-size:22px}
+.ring{--p:0;width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:800;
+ background:radial-gradient(closest-side,var(--bg) 79%,transparent 80%),conic-gradient(var(--acc) calc(var(--p)*1%),#3d2d43 0)}
+.srow{display:flex;align-items:center;gap:14px;padding:12px 0;text-decoration:none}
+.srow+.srow{border-top:1px solid #3c3d48}
+.badge{width:50px;height:50px;border-radius:50%;background:var(--ink);color:var(--deep);display:grid;place-items:center;text-align:center;font-weight:800;font-size:12px;line-height:1.05;flex:none}
+.srow .info{flex:1}
+.srow .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.srow .top span:last-child{flex:none;color:var(--mute);font-weight:600}
+.bar{height:6px;background:#3d2d43;border-radius:9px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:9px}
+</style>
+
+<style>
+.shead{display:flex;align-items:center;gap:14px;margin-top:16px}
+.shead h1{margin:0;font:400 34px/1 Bangers,Outfit,sans-serif;letter-spacing:.04em}
+.shead .sub{color:var(--mute);font-size:13px}
+.rar{display:flex;gap:14px;overflow-x:auto;margin-top:14px;padding-bottom:4px}
+.rar div{flex:none;text-align:center;font-size:15px;font-weight:700}
+.rar div b{display:block;font-size:12px;font-weight:800;color:var(--mute)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.btn{height:44px;padding:0 14px;border-radius:12px;background:var(--panel);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.btn.on{background:var(--acc);color:var(--deep)}
+.btn.line{background:none;border:1.5px solid var(--line)}
+.quick{background:var(--acc);color:var(--deep);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-top:14px}
+.grid button{text-align:left}
+.grid .no{font-size:11px;color:var(--mute);font-weight:700;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list{margin-top:14px;display:grid;gap:10px}
+.li{display:flex;gap:14px;align-items:center;background:var(--panel);border-radius:14px;border-left:4px solid var(--sea);padding:10px 14px 10px 10px}
+.li .ci{width:64px;flex:none}
+.li .grow{flex:1;text-align:left}
+.li .nm{font-weight:700;font-size:17px}
+.li .chips{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.chip.up{color:#86dba0}.chip.down{color:#ff8f8f}
+.chart{background:var(--panel);border-radius:14px;padding:10px 8px 4px;margin-top:8px}
+.chart svg{display:block;width:100%;height:auto}
+.mv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.mv:last-child{border:0}
+.mv .nm{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv .trk{position:relative;height:14px;background:var(--deep);border-radius:7px}
+.mv .trk i{position:absolute;top:0;bottom:0;border-radius:7px}
+.mv .trk::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--line)}
+.mv .pc{text-align:right;font-weight:800;font-size:14px}
+.pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.pg div{background:var(--panel);border-radius:10px;padding:6px 8px;font-size:15px;font-weight:700}
+.pg b{display:block;font-size:11px;color:var(--mute);font-weight:700}
+.chip{background:#3a2b40;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
+.check{width:44px;height:44px;border-radius:50%;border:2.5px solid var(--mute);display:grid;place-items:center;flex:none;font-weight:800}
+.check.on{background:var(--acc);border-color:var(--acc);color:var(--deep)}
+</style>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:50;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:14px 18px calc(24px + env(safe-area-inset-bottom))}
+.grab{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.grab button{width:44px;height:44px;font-size:24px}
+.det{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:480px){.det{grid-template-columns:minmax(0,1fr)}.det .ci{width:100%;max-width:240px;margin:0 auto}}
+.det h3{margin:0;font-size:22px;line-height:1.15}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.stats div{background:var(--panel);border-radius:10px;padding:6px 8px;font-size:15px;font-weight:700}
+.stats b{display:block;font-size:11px;color:var(--mute);font-weight:700}
+.det h3{font:400 30px/1 Bangers,Outfit,sans-serif;letter-spacing:.04em}
+.own{display:grid;gap:8px;margin-top:16px}
+.own .o{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:14px;padding:8px 12px}
+.own .o span{flex:1;font-weight:700}
+.step{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);font-size:22px;font-weight:700}
+.own .o b{min-width:28px;text-align:center;font-size:20px}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:14px}
+.links a{display:flex;align-items:center;justify-content:center;height:48px;border-radius:12px;background:var(--panel);font-weight:700;text-decoration:none;font-size:14px;text-align:center;padding:0 8px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+label.f{display:block;font-size:12px;font-weight:700;color:var(--mute)}
+label.f input,label.f select,textarea{display:block;width:100%;margin-top:4px;height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--deep);padding:0 12px;font-size:16px}
+textarea{height:120px;padding:10px;font-size:13px}
+.note{font-size:12px;color:var(--mute);margin-top:8px}
+.fopts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
+.fopts button{height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);font-weight:700;font-size:14px}
+.fopts button.on{background:var(--acc);color:var(--deep);border-color:var(--acc)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--acc);color:var(--deep);padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:60}
+.sg{margin-top:22px}
+.gt{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;font:400 26px/1 Bangers,Outfit,sans-serif;letter-spacing:.05em;color:var(--acc)}
+.gt small{font:600 13px Outfit,sans-serif;color:var(--mute);letter-spacing:0;margin-left:auto}
+.set{display:flex;align-items:center;gap:14px;background:var(--panel);border-radius:14px;padding:10px 14px 10px 10px;text-decoration:none;margin-top:8px;border-left:4px solid var(--sea)}
+.set.done{border-left-color:var(--acc)}
+.set .code{width:64px;flex:none;text-align:center;background:var(--deep);border-radius:10px;padding:6px 0;font:400 15px/1 Bangers,Outfit,sans-serif;letter-spacing:.06em;color:var(--mute)}
+.set .code b{display:block;font-weight:400;font-size:26px;color:var(--ink)}
+.set .info{flex:1}
+.set .nm{font-weight:700;font-size:17px;line-height:1.2}
+.set .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:5px;font-size:12px;color:var(--mute)}
+.rg{border:1px solid var(--line);border-radius:6px;padding:0 6px;font-weight:700;font-size:11px;color:var(--ink)}
+.rg.off{opacity:.35;text-decoration:line-through}
+.set .pc{flex:none;text-align:right;font-weight:800;font-size:15px;min-width:64px}
+.set .pc small{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.jump{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:4px}
+.jump a{flex:none;height:40px;display:flex;align-items:center;padding:0 14px;border-radius:999px;background:var(--panel);text-decoration:none;font-weight:700;font-size:14px}
+.search.in{margin-top:12px;height:50px;background:var(--deep);border:1.5px solid var(--line)}
+.cam{position:relative;margin-top:14px;border-radius:16px;overflow:hidden;background:#000}
+.cam video{display:block;width:100%;height:auto}
+.cam .frame{position:absolute;left:12%;width:76%;top:38%;height:24%;border:3px solid var(--acc);border-radius:12px;box-shadow:0 0 0 2000px #0008}
+.cam .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
+.scanst{margin-top:10px;font-weight:700;min-height:24px}
+.hits{display:grid;gap:10px;margin-top:12px}
+.login{max-width:420px;margin:30px auto 0}
+.login input{display:block;width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--deep);padding:0 14px;font-size:16px;margin-top:6px}
+.err{color:#ff8f8f;font-weight:700;font-size:14px;margin-top:8px}
+</style>
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true"><div id="sheetIn"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const LANG={e:'Englisch',j:'Japanisch',c:'Chinesisch'};
+const RORD=['L','C','UC','R','SR','SEC','SP','P','TR'];
+const COL={Red:'#d6303a',Green:'#1d9160',Blue:'#1d7fc4',Purple:'#7d3fa6',Black:'#15151a',Yellow:'#d8bb2a'};
+const GROUPS={main:[['premium','Premium Booster'],['extra','Extra Booster'],['booster','Booster']],deck:[['deck','Starter Decks']],promo:[['promo','Promo']],special:[['special','Spezial']]};
+const SPN=48,SPC=8;
+let CAT=null,IMGN=0,PR=null;
+// state
+let S=LS.get('op-state',{own:{},ts:{},fav:[],decks:[],val:{}});
+let PREF=LS.get('op-pref',{lang:'e',view:'list',tab:'main',hideDone:false});
+let ui={q:'',sq:'',cq:'',quick:false,filt:{st:'all',v:[],r:[],c:[],t:[]},sort:'no'};
+const savePref=()=>LS.set('op-pref',PREF);
+const cache=()=>LS.set('op-state',S);
+
+// ---------- cloud sync (Supabase) ----------
+const SB_URL='https://xhtogxstgxqkpzwsvcon.supabase.co',SB_KEY='sb_publishable_plCiya3e6kwVtPot3X64lA_NAJiOFKf';
+let sb=null,uid=null,ptimer=null,metaDirty=false,flushing=false;const pend=new Map();
+const pre=id=>id.split('-')[0]||'X';
+const setSync=t=>{$('#sync').textContent=t};
+function queueCard(id,l){pend.set(id+'|'+l,[id,l]);cache();sched()}
+function queueMeta(){metaDirty=true;cache();sched()}
+function sched(){if(!uid)return;clearTimeout(ptimer);ptimer=setTimeout(flush,600)}
+async function flush(){
+  if(!sb||!uid||flushing)return;flushing=true;
+  const items=[...pend.values()];pend.clear();const doMeta=metaDirty;metaDirty=false;
+  try{
+    setSync('Speichere …');const now=new Date().toISOString(),up=[],del={e:[],j:[],c:[]};
+    for(const [id,l] of items){const q=cnt(id,l);if(q>0)up.push({user_id:uid,card_id:id,lang:l,qty:q,updated_at:now});else del[l].push(id)}
+    for(let k=0;k<up.length;k+=500){const {error}=await sb.from('collection').upsert(up.slice(k,k+500));if(error)throw error}
+    for(const l in del)for(let k=0;k<del[l].length;k+=200){const {error}=await sb.from('collection').delete().eq('user_id',uid).eq('lang',l).in('card_id',del[l].slice(k,k+200));if(error)throw error}
+    if(doMeta){const {error}=await sb.from('meta').upsert({user_id:uid,fav:S.fav,decks:S.decks,val:S.val,updated_at:now});if(error)throw error}
+    setSync('Gespeichert · alle Geräte synchron');
+  }catch(e){for(const it of items)if(!pend.has(it[0]+'|'+it[1]))pend.set(it[0]+'|'+it[1],it);if(doMeta)metaDirty=true;setSync('Offline – wird gespeichert, sobald wieder Verbindung besteht');setTimeout(flush,5000)}
+  flushing=false;if(pend.size||metaDirty)sched();
+}
+let rtimer=null;function softRender(){clearTimeout(rtimer);rtimer=setTimeout(()=>{const ae=document.activeElement;if(!$('#sheet').classList.contains('hidden')||(ae&&['q','sq','cq','manual'].includes(ae.id))||location.hash==='#scan')return;render()},250)}
+async function loadCloud(){
+  setSync('Lade deine Sammlung …');
+  const rows=[];for(let k=0;;k+=1000){const {data,error}=await sb.from('collection').select('card_id,lang,qty,updated_at').order('card_id').range(k,k+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
+  const {data:m,error:me}=await sb.from('meta').select('fav,decks,val').maybeSingle();if(me)throw me;
+  if(!rows.length&&!m&&(Object.keys(S.own).length||S.fav.length||S.decks.length)){ // erste Anmeldung: lokale Daten hochladen
+    for(const id in S.own)for(const l in S.own[id])pend.set(id+'|'+l,[id,l]);metaDirty=true;await flush();return;
+  }
+  const own={},ts={};
+  for(const r of rows){(own[r.card_id]||(own[r.card_id]={}))[r.lang]=r.qty;const t=Date.parse(r.updated_at);if(!ts[r.card_id]||t>ts[r.card_id])ts[r.card_id]=t}
+  for(const [id,l] of pend.values()){const q=(S.own[id]||{})[l]||0;(own[id]||(own[id]={}))[l]=q;if(!q)delete own[id][l];if(!Object.keys(own[id]).length)delete own[id]}
+  S.own=own;S.ts=ts;if(m&&!metaDirty){S.fav=m.fav||[];S.decks=m.decks||[];S.val=m.val||{}}
+  cache();setSync('Synchron · alle Geräte zeigen dasselbe');render();
+}
+function listen(){
+  sb.channel('sammlung').on('postgres_changes',{event:'*',schema:'public',table:'collection',filter:'user_id=eq.'+uid},p=>{
+    const r=p.eventType==='DELETE'?p.old:p.new;if(!r||!r.card_id||pend.has(r.card_id+'|'+r.lang))return;
+    const o={...(S.own[r.card_id]||{})};if(p.eventType==='DELETE'||!r.qty)delete o[r.lang];else{o[r.lang]=r.qty;S.ts[r.card_id]=Date.parse(r.updated_at)||Date.now()}
+    if(Object.keys(o).length)S.own[r.card_id]=o;else{delete S.own[r.card_id];delete S.ts[r.card_id]}cache();softRender();
+  }).on('postgres_changes',{event:'*',schema:'public',table:'meta',filter:'user_id=eq.'+uid},p=>{
+    if(metaDirty||!p.new)return;S.fav=p.new.fav||[];S.decks=p.new.decks||[];S.val=p.new.val||{};cache();softRender();
+  }).subscribe();
+  addEventListener('focus',()=>loadCloud().catch(()=>{}));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCloud().catch(()=>{})});
+}
+async function initCloud(){
+  if(!window.supabase){setSync('Nur auf diesem Gerät gespeichert (keine Verbindung)');return}
+  sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  const {data:{session}}=await sb.auth.getSession();
+  sb.auth.onAuthStateChange((ev,ses)=>{const nu=ses?.user?.id||null;if(nu&&nu!==uid){uid=nu;loadCloud().then(listen).catch(()=>setSync('Sync-Fehler, Daten bleiben auf diesem Gerät'))}if(!nu&&uid){uid=null;setSync('Abgemeldet – nur auf diesem Gerät gespeichert')}if(location.hash==='#profil'||location.hash==='#login')render()});
+  if(session){uid=session.user.id;try{await loadCloud();listen()}catch(e){setSync('Sync-Fehler, Daten bleiben auf diesem Gerät')}}
+  else{setSync('Nicht angemeldet – nur auf diesem Gerät gespeichert');if(!LS.get('op-skiplogin',false))location.hash='#login'}
+}
+// ---------- helpers ----------
+const C=id=>CAT.cards[id];// [no,name,r,type,color,cost,pow,ctr,attr,ft,var,reg,usd,pos]
+const regOK=(id,l=PREF.lang)=>(C(id)[11]&(l==='e'?1:2))>0;
+const cnt=(id,l=PREF.lang)=>(S.own[id]&&S.own[id][l])||0;
+const total=id=>S.own[id]?(S.own[id].e||0)+(S.own[id].j||0)+(S.own[id].c||0):0;
+function setCnt(id,l,n){
+  n=Math.max(0,Math.min(99,n));const old=cnt(id,l);const o={...(S.own[id]||{})};
+  if(n)o[l]=n;else delete o[l];
+  if(Object.keys(o).length)S.own[id]=o;else delete S.own[id];
+  if(n>old)S.ts[id]=Date.now();if(!S.own[id])delete S.ts[id];
+  queueCard(id,l);
+}
+function img(id,cls=''){
+  const p=C(id)[13];if(!p)return`<div class="ci ${cls}">`;
+  const [k,j]=p,n=Math.min(SPN,IMGN-k*SPN),rows=Math.ceil(n/SPC),r=Math.floor(j/SPC),c=j%SPC;
+  return`<div class="ci ${cls}" style="background-image:url(img/s${k}.jpg);background-size:${SPC*100}% ${rows*100}%;background-position:${c/(SPC-1)*100}% ${rows>1?r/(rows-1)*100:0}%">`;
+}
+const dots=col=>col.split('/').map(x=>`<i class="dot" style="background:${COL[x]||'#888'}"></i>`).join(' ');
+const vname=v=>({Reg:'Regular',Alt:'Alternate',SP:'SP'}[v]);
+const fmt$=v=>v==null?'':'$'+v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtE=v=>v==null||v===''?'':Number(v).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const SRC={e:'Cardmarket',j:'Yuyu-tei',c:''};
+const priceOf=(id,l=PREF.lang)=>l==='e'?C(id)[12]:l==='j'?C(id)[14]:null;
+const dshort=d=>d.slice(8,10)+'.'+d.slice(5,7)+'.';
+const hist=(id,l=PREF.lang)=>{if(!PR||l==='c')return[];const h=(l==='e'?PR.he:PR.hj)[id];if(!h)return[];return PR.dates.map((d,k)=>[d,h[k]]).filter(x=>x[1]!=null)};
+const wk=(id,l=PREF.lang)=>{const h=hist(id,l);if(h.length>=2){const a=h[h.length-2][1],b=h[h.length-1][1];return a?(b-a)/a*100:null}if(l!=='e')return null;const m=C(id)[15];if(!m||!m[2]||!m[3])return null;return(m[2]-m[3])/m[3]*100};
+const wkChip=id=>{const w=wk(id);if(w==null||Math.abs(w)<0.5)return'';return`<span class="chip ${w>0?'up':'down'}">${w>0?'▲':'▼'} ${Math.abs(w).toLocaleString('de-DE',{maximumFractionDigits:1})} %</span>`};
+function bestVal(id){const v=S.val[id]||{};return v.p?{x:+v.p,l:'PSA 10',e:1}:v.w?{x:+v.w,l:'Mein Wert',e:1}:priceOf(id)!=null?{x:priceOf(id),l:SRC[PREF.lang],e:1}:null}
+const rlist=(set,l=PREF.lang)=>(l==='e'?set.pg:set.pa)||set.p;
+function prog(set,l=PREF.lang){const ids=rlist(set,l).filter(i=>regOK(i,l));return{t:ids.length,h:ids.filter(i=>cnt(i,l)>0).length,ids}}
+const setRegOK=s=>PREF.lang==='e'?s.g:s.a;
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),1600)};
+
+// ---------- views ----------
+function vStart(){
+  let uniq=0,all=0,usd=0,eur=0;
+  for(const id in S.own){if(!CAT.cards[id])continue;const t=cnt(id);if(!t)continue;uniq++;all+=t;const v=S.val[id]||{};
+    if(v.w||v.p)eur+=t*(+(v.p||v.w));if(priceOf(id)!=null)usd+=t*priceOf(id)}
+  const best=Object.keys(S.own).filter(i=>CAT.cards[i]&&cnt(i)).map(i=>[i,bestVal(i)]).filter(x=>x[1]).sort((a,b)=>(b[1].x*(b[1].e?1.08:1))-(a[1].x*(a[1].e?1.08:1))).slice(0,5);
+  const recent=Object.keys(S.ts).filter(i=>CAT.cards[i]&&cnt(i)).sort((a,b)=>S.ts[b]-S.ts[a]).slice(0,15);
+  const favs=S.fav.filter(i=>CAT.cards[i]&&regOK(i));
+  return`<label class="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Luffy, OP01-001, Nami SEC …" value="${esc(ui.q)}" autocomplete="off"></label>
+  <div id="res">${results()}</div>
+  <div class="value">
+    <div class="box"><span>Meine Karten auf ${LANG[PREF.lang]}</span><b>${all.toLocaleString('de-DE')}</b><span>${uniq.toLocaleString('de-DE')} verschiedene</span></div>
+    <div class="box"><span>Meine eigenen Werte</span><b>${fmtE(eur)||'0,00 €'}</b><span>PSA 10 oder eigener Wert</span></div>
+    <div class="box"><span>${PREF.lang==='c'?'Marktwert':SRC[PREF.lang]+'-Richtwert'}</span><b>${PREF.lang==='c'?'–':fmtE(usd)||'0,00 €'}</b><span>${PREF.lang==='c'?'keine Preisquelle für Chinesisch':(PREF.lang==='j'?'japanischer Shoppreis':'Trendpreis')+', Stand '+CAT.priceDate}</span></div>
+  </div>
+  <h2>MEINE FAVORITEN <span class="n">${favs.length}</span><a class="more" href="#favoriten">ALLE ANSEHEN ›</a></h2>
+  ${favs.length?`<div class="strip">${favs.slice(0,20).map(i=>`<button data-card="${i}">${img(i,cnt(i)?'':'miss')}</div></button>`).join('')}</div>`:'<div class="empty">Tippe bei einer Karte auf ♡, um sie hier zu sammeln.</div>'}
+  <h2>MEINE BESTEN KARTEN</h2>
+  <div class="box">${best.length?best.map(([i,b])=>`<button class="row" style="width:100%;text-align:left" data-card="${i}"><div style="width:52px">${img(i)}</div></div><div class="grow"><div class="nm">${esc(C(i)[1])}</div><div class="sub"><span class="tag ${b.l==='PSA 10'?'acc':''}">${b.l}</span>${esc(C(i)[0])}</div></div><div class="price">${fmtE(b.x)}<div>${wkChip(i)}</div></div></button>`).join(''):'<div class="empty">Sobald du Karten abhakst, erscheinen hier die wertvollsten.</div>'}</div>
+  ${movers()}
+  <h2>ZULETZT HINZUGEFÜGT</h2>
+  ${recent.length?`<div class="strip">${recent.map(i=>`<button data-card="${i}">${img(i)}</div></button>`).join('')}</div>`:'<div class="empty">Noch keine Karten abgehakt.</div>'}
+  <h2>MEINE DECKS <span class="n">${S.decks.length}</span><a class="more" href="#decks">ALLE ANSEHEN ›</a></h2>
+  <div class="box">${S.decks.length?S.decks.map(deckRow).join(''):'<div class="empty">Noch kein Deck angelegt.</div>'}</div>`;
+}
+function results(){
+  const q=ui.q.trim().toLowerCase();if(q.length<2)return'';
+  const tok=q.split(/[\s,]+/).filter(Boolean);const out=[];
+  for(const id in CAT.cards){const c=CAT.cards[id];const hay=(c[1]+' '+c[0]+' '+c[2]+' '+c[4]+' '+vname(c[10])).toLowerCase();
+    if(regOK(id)&&tok.every(t=>hay.includes(t))){out.push(id);if(out.length>=60)break}}
+  if(!out.length)return'<div class="empty" style="margin-top:10px">Keine Karte gefunden.</div>';
+  return`<div class="grid">${out.map(cell).join('')}</div>`;
+}
+const GORD=[['premium','Premium Booster','PRB'],['booster','Booster Packs','OP'],['extra','Extra Booster','EB'],['deck','Starter & Ultra Decks','ST'],['promo','Promo','P'],['special','Spezial','SP']];
+function setRows(){
+  const q=ui.sq.trim().toLowerCase();
+  const out=GORD.map(([k,label,id])=>{
+    const sets=CAT.sets.filter(s=>s.k===k&&(!q||(s.n+' '+s.c).toLowerCase().includes(q)));
+    const rows=sets.map(s=>[s,prog(s)]).filter(([s,p])=>!(PREF.hideDone&&p.t&&p.h===p.t));
+    if(!rows.length)return'';
+    const T=rows.reduce((a,[,p])=>a+p.t,0),H=rows.reduce((a,[,p])=>a+p.h,0);
+    return`<section class="sg" id="g-${id}"><h3 class="gt">${label}<small>${rows.length} Sets${T?' · '+Math.round(H/T*100)+' %':''}</small></h3>
+    ${rows.map(([s,p])=>{const all=rlist(s).filter(i=>regOK(i)).length||s.p.length;const pc=p.t?Math.round(p.h/p.t*100):0;
+      return`<a class="set ${p.t&&p.h===p.t?'done':''}" href="#set-${s.c}"><div class="code">${codeParts(s.c)}</div>
+      <div class="info"><div class="nm">${esc(s.n)}</div><div class="meta"><span class="rg ${s.g?'':'off'}">Global</span><span class="rg ${s.a?'':'off'}">Asia</span>${all} Karten</div>
+      ${p.t?`<div class="bar"><i style="width:${pc}%"></i></div>`:''}</div>
+      <div class="pc">${p.t?`${p.h}/${p.t}<small>${pc} %</small>`:`<small>nicht ${PREF.lang==='e'?'Global':'Asia'}</small>`}</div></a>`}).join('')}</section>`;
+  }).join('');
+  return out||'<div class="empty" style="margin-top:16px">Kein Set gefunden.</div>';
+}
+function vSets(){
+  return`<label class="search"><span aria-hidden="true">🔍</span><input id="sq" type="search" placeholder="Set suchen: OP-05, Egghead, Luffy …" value="${esc(ui.sq)}" autocomplete="off"></label>
+  <div class="jump">${GORD.map(([k,l,id])=>`<a href="#sets" data-jump="g-${id}">${id==='SP'?'Spezial':id==='P'?'Promo':id}</a>`).join('')}</div>
+  <div class="note">Fortschritt für <b>${LANG[PREF.lang]}</b>. Durchgestrichen = in dieser Region nicht erschienen.</div>
+  <div id="slist">${setRows()}</div>`;
+}
+const codeParts=c=>{const m=c.match(/^([A-Z]+)-?(\d+)(.*)$/);return m?`${m[1]}<b>${m[2]}</b>`:`${esc(c.slice(0,6))}<b>★</b>`};
+const badge=c=>{const m=c.match(/^([A-Z]+)-?(\d+)?/);return m&&m[2]?`${m[1]}<br>${m[2]}`:esc(c.slice(0,4))};
+function filtered(set){
+  const f=ui.filt;let ids=rlist(set).filter(i=>regOK(i));
+  const tok=ui.cq.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
+  if(tok.length)ids=ids.filter(i=>{const c=C(i);const h=(c[1]+' '+c[0]+' '+c[2]+' '+c[3]+' '+c[4]+' '+c[9]+' '+vname(c[10])).toLowerCase();return tok.every(t=>h.includes(t))});
+  ids=ids.filter(i=>{const c=C(i);const h=cnt(i)>0;
+    if(f.st==='have'&&!h)return false;if(f.st==='miss'&&h)return false;if(f.st==='fav'&&!S.fav.includes(i))return false;
+    if(f.v.length&&!f.v.includes(c[10]))return false;if(f.r.length&&!f.r.includes(c[2]))return false;
+    if(f.c.length&&!f.c.some(x=>c[4].includes(x)))return false;if(f.t.length&&!f.t.includes(c[3]))return false;return true});
+  {const pf=set.c.split('-').join('').slice(0,set.c.startsWith('OP1')&&set.c.includes('EB')?4:9);const own=i=>C(i)[0].replace('-','').startsWith(pf.replace(/EB04$/,''))?0:1;ids=ids.map((x,k)=>[x,k]).sort((x,y)=>own(x[0])-own(y[0])||x[1]-y[1]).map(x=>x[0])}
+  if(ui.sort==='name')ids.sort((a,b)=>C(a)[1].localeCompare(C(b)[1]));
+  if(ui.sort==='chg')ids.sort((a,b)=>(wk(b)??-1e9)-(wk(a)??-1e9));
+  if(ui.sort==='price')ids.sort((a,b)=>(bestVal(b)?.x||0)-(bestVal(a)?.x||0));
+  return ids;
+}
+function vSet(code){
+  const s=CAT.sets.find(x=>x.c===code);if(!s)return'<div class="empty">Set nicht gefunden.</div>';
+  if(!(PREF.lang==='e'?s.g:s.a))return`<div class="shead"><div><h1>${esc(s.n)}</h1><div class="sub">${esc(s.c)}</div></div></div>
+  <div class="box" style="margin-top:16px">${s.note?esc(s.note)+'.<br><br>':''}Dieses Set ist nur in <b>${s.g?'Global (Englisch)':'Asia (Japanisch/Chinesisch)'}</b> erschienen.<div class="tools">${(s.g?['e']:['j','c']).map(l=>`<button class="btn on" data-l="${l}">Zu ${LANG[l]} wechseln</button>`).join('')}</div></div>`;
+  const p=prog(s),pc=p.t?Math.round(p.h/p.t*100):0;
+  const rs=RORD.filter(r=>p.ids.some(i=>C(i)[2]===r)).map(r=>{const ids=p.ids.filter(i=>C(i)[2]===r);return`<div>${ids.filter(i=>cnt(i)>0).length}/${ids.length}<b>${r}</b></div>`}).join('');
+  const ids=filtered(s);const F=ui.filt,nf=F.v.length+F.r.length+F.c.length+F.t.length+(F.st!=='all'?1:0);
+  return`<div class="shead"><div class="ring" style="--p:${pc}">${pc}%</div><div><h1>${esc(s.n)}</h1><div class="sub">${esc(s.c)} · ${LANG[PREF.lang]} · ${p.h} von ${p.t} Karten</div>${s.note?`<div class="sub">${esc(s.note)}</div>`:''}</div></div>
+  <div class="rar">${rs}</div>
+  <div class="tools">
+    <button class="btn ${PREF.view==='list'?'on':''}" data-view="list">Liste</button>
+    <button class="btn ${PREF.view==='grid'?'on':''}" data-view="grid">Raster</button>
+    <button class="btn line" data-act="filter">Filter${nf>0?' ('+nf+')':''}</button>
+    <button class="btn ${ui.quick?'on':''}" data-act="quick">⚡ Schnell abhaken</button>
+  </div>
+  <label class="search in"><span aria-hidden="true">🔍</span><input id="cq" type="search" placeholder="In diesem Set suchen: Nami, SR, 045 …" value="${esc(ui.cq)}" autocomplete="off"></label>
+  ${ui.quick?`<div class="quick">Schnell-Modus (${LANG[PREF.lang]}): Jeder Tipp auf eine Karte zählt +1, nach 3 geht es zurück auf 0.</div>`:''}
+  <div id="cards">${cardsHtml(ids)}</div>
+  <div class="note" style="margin-top:18px">Kartenbilder: offizielle Kartenliste von Bandai. Preise: ${PREF.lang==='j'?'Yuyu-tei (Japan), in Euro umgerechnet':PREF.lang==='c'?'keine Preisquelle für Chinesisch':'Cardmarket-Trend'}, Stand ${CAT.priceDate}.</div>`;
+}
+function cardsHtml(ids){return ids.length?(PREF.view==='grid'?`<div class="grid">${ids.map(cell).join('')}</div>`:`<div class="list">${ids.map(lrow).join('')}</div>`):'<div class="empty" style="margin-top:16px">Keine Karten gefunden.</div>'}
+function cell(id){const c=C(id),n=cnt(id),fav=S.fav.includes(id);
+  return`<button data-card="${id}" aria-label="${esc(c[1])} ${c[0]}">${img(id,n?'':'miss')}${fav?'<span class="fv">♥</span>':''}${n?`<span class="cnt">${n}</span>`:''}</div><div class="no">${c[0]} · ${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}</div></button>`}
+function lrow(id){const c=C(id),n=cnt(id),b=bestVal(id);
+  return`<div class="li"><button data-card="${id}" style="width:64px;flex:none">${img(id)}</div></button><button class="grow" data-card="${id}"><div class="nm">${esc(c[1])}${S.fav.includes(id)?' <span style="color:var(--acc)">♥</span>':''}</div>
+  <div class="chips">${dots(c[4])}<span class="chip">${c[2]}</span><span class="chip">${c[0]}</span>${c[10]!=='Reg'?`<span class="chip">${vname(c[10])}</span>`:''}${b?`<span class="chip">${fmtE(b.x)}</span>`:''}${wkChip(id)}</div></button>
+  <button class="check ${n?'on':''}" data-tog="${id}" aria-label="Abhaken">${n?(n>1?n:'✓'):''}</button></div>`}
+function vFav(){const f=S.fav.filter(i=>CAT.cards[i]&&regOK(i));
+  return`<h2>MEINE FAVORITEN <span class="n">${f.length}</span></h2>${f.length?`<div class="grid">${f.map(cell).join('')}</div>`:'<div class="empty">Noch keine Favoriten. Öffne eine Karte und tippe auf ♡.</div>'}`}
+function deckRow(d){const ids=Object.keys(d.cards),t=ids.reduce((a,i)=>a+d.cards[i],0),h=ids.reduce((a,i)=>a+Math.min(d.cards[i],total(i)),0);
+  return`<a class="row" href="#deck-${esc(d.id)}" style="text-decoration:none"><div style="width:52px">${ids[0]&&CAT.cards[ids[0]]?img(ids[0])+'</div>':'<div class="ci"></div>'}</div><div class="grow"><div class="nm">${esc(d.name)}</div><div class="sub">${h}/${t} Karten vorhanden</div></div><span>›</span></a>`}
+function vDecks(){return`<h2>MEINE DECKS <span class="n">${S.decks.length}</span></h2>
+  <div class="box">${S.decks.length?S.decks.map(deckRow).join(''):'<div class="empty">Noch kein Deck angelegt.</div>'}</div>
+  <form id="newdeck" class="tools"><label class="f" style="flex:1">Neues Deck<input id="dname" placeholder="z. B. ST-29 Luffy Egghead" maxlength="60"></label><button class="btn on" style="align-self:end">Anlegen</button></form>
+  <div class="note">Karten fügst du einem Deck hinzu, indem du eine Karte öffnest und unten „Zum Deck“ wählst.</div>`}
+function vDeck(id){const d=S.decks.find(x=>x.id===id);if(!d)return'<div class="empty">Deck nicht gefunden.</div>';
+  const ids=Object.keys(d.cards).filter(i=>CAT.cards[i]).sort((a,b)=>(C(a)[3]==='Leader'?-1:0)-(C(b)[3]==='Leader'?-1:0)||C(a)[5]-C(b)[5]);
+  const t=ids.reduce((a,i)=>a+d.cards[i],0);
+  return`<div class="shead"><div><h1>${esc(d.name)}</h1><div class="sub">${t} Karten im Deck</div></div></div>
+  <div class="list">${ids.map(i=>{const h=total(i),need=d.cards[i];return`<div class="li"><button data-card="${i}" style="width:64px;flex:none">${img(i,h>=need?'':'miss')}</div></button><div class="grow"><div class="nm">${esc(C(i)[1])}</div><div class="chips">${dots(C(i)[4])}<span class="chip">${C(i)[0]}</span><span class="chip" style="${h>=need?'':'background:var(--bad)'}">${Math.min(h,need)}/${need} da</span></div></div>
+  <button class="step" data-dk="${i}" data-d="-1" aria-label="weniger">−</button><b style="min-width:20px;text-align:center">${need}</b><button class="step" data-dk="${i}" data-d="1" aria-label="mehr">+</button></div>`}).join('')||'<div class="empty">Noch leer.</div>'}</div>
+  <div class="tools"><button class="btn line" data-act="deldeck" data-id="${esc(d.id)}">Deck löschen</button></div>`}
+function vLogin(){
+  if(uid)return`<div class="login box"><h2 style="margin-top:0">ANGEMELDET</h2><div>Du bist angemeldet. Deine Sammlung wird auf allen Geräten synchronisiert.</div><div class="tools"><a class="btn on" href="#start">Zur Sammlung</a></div></div>`;
+  return`<form id="loginf" class="login box"><h2 style="margin-top:0">ANMELDEN</h2>
+  <div class="note" style="margin-top:0">Mit derselben E-Mail und demselben Passwort auf Handy und iPad siehst du überall dieselbe Sammlung.</div>
+  <label class="f" style="margin-top:12px">E-Mail<input id="lmail" type="email" autocomplete="email" required></label>
+  <label class="f" style="margin-top:10px">Passwort<input id="lpw" type="password" autocomplete="current-password" minlength="6" required></label>
+  <div class="err" id="lerr"></div>
+  <div class="tools"><button class="btn on" data-mode="in">Anmelden</button><button class="btn line" data-mode="up">Neues Konto anlegen</button></div>
+  <div class="note">Beim ersten Mal tippst du auf „Neues Konto anlegen“. Du bekommst eine E-Mail von Supabase – tippe auf den Link darin, danach kannst du dich hier anmelden.</div>
+  <div class="tools"><button class="btn line" type="button" data-act="skiplogin">Ohne Anmeldung nutzen</button></div></form>`;
+}
+function vScan(){return`<div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div class="hint">Kartennummer unten rechts (z. B. OP05-119) in den Rahmen halten</div></div>
+  <div class="scanst" id="scanst">Kamera wird gestartet …</div>
+  <div class="tools"><button class="btn line" data-act="camstop">Kamera stoppen</button><button class="btn line" data-act="camstart">Kamera starten</button></div>
+  <label class="f" style="margin-top:14px">Oder Nummer eintippen<input id="manual" placeholder="z. B. OP05-119" autocomplete="off" autocapitalize="characters" style="display:block;width:100%;height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--deep);padding:0 12px;font-size:16px;margin-top:4px"></label>
+  <div class="hits" id="hits"></div>
+  <div class="note">Die Erkennung läuft direkt auf deinem Gerät. Gezählt wird für <b>${LANG[PREF.lang]}</b> – die Sprache stellst du oben um.</div>`}
+function vProfil(){return`<h2>KONTO</h2><div class="box">${uid?`<div>Angemeldet – deine Sammlung ist auf allen Geräten synchron.</div><div class="tools"><button class="btn line" data-act="logout">Abmelden</button></div>`:`<div>Nicht angemeldet – deine Sammlung liegt nur auf diesem Gerät.</div><div class="tools"><a class="btn on" href="#login">Anmelden</a></div>`}</div>
+  <h2>SPRACHE & ANSICHT</h2><div class="box">
+  <div class="fopts">${['e','j','c'].map(l=>`<button data-setlang="${l}" class="${PREF.lang===l?'on':''}">${LANG[l]}</button>`).join('')}</div>
+  <div class="fopts"><button data-view="list" class="${PREF.view==='list'?'on':''}">Liste</button><button data-view="grid" class="${PREF.view==='grid'?'on':''}">Raster</button>
+  <button data-act="hidedone" class="${PREF.hideDone?'on':''}">Vollständige Sets ausblenden</button></div>
+  <div class="note">Englisch zeigt die globalen Sets, Japanisch und Chinesisch die Asia-Sets. Die Anzahl wird für jede Sprache getrennt gezählt.</div></div>
+  <h2>SICHERUNG</h2><div class="box">
+  <div class="note" style="margin-top:0">Deine Sammlung wird automatisch online gespeichert. Zusätzlich kannst du eine Sicherung kopieren, zum Beispiel in eine Notiz.</div>
+  <div class="tools"><button class="btn on" data-act="copy">Sicherung kopieren</button></div>
+  <label class="f" style="margin-top:12px">Sicherung einfügen<textarea id="imp" placeholder="Hier eine kopierte Sicherung einfügen"></textarea></label>
+  <div class="tools"><button class="btn line" data-act="import">Sicherung laden</button></div></div>
+  <h2>ÜBER DIE DATEN</h2><div class="box note" style="margin-top:0">${CAT.sets.length} Sets und ${Object.keys(CAT.cards).length.toLocaleString('de-DE')} Kartenversionen, Stand ${CAT.priceDate}. Kartendaten und Bilder stammen aus den offiziellen Kartenlisten (Global und Asia), Englisch: Cardmarket-Trendpreise aus der öffentlichen Preisliste von Cardmarket. Japanisch: Verkaufspreise des japanischen Shops Yuyu-tei, umgerechnet mit dem EZB-Kurs vom ${CAT.priceDate} (1 € = ${String(CAT.jpRate).replace('.',',')} ¥). Für Chinesisch gibt es keine Preisquelle. Etwa drei Viertel der Karten haben einen Preis. PSA-10-Werte trägst du selbst ein; die Links führen zu Cardmarket und zu verkauften PSA-10-Angeboten bei eBay.</div>`}
+
+// ---------- card sheet ----------
+function openCard(id){
+  const c=C(id),v=S.val[id]||{},fav=S.fav.includes(id);const L=PREF.lang,ok=regOK(id,L);
+  const q=encodeURIComponent(c[0]+(c[10]==='Alt'?' alternate art':'')),qn=encodeURIComponent(c[0]+' '+c[1]);
+  const sets=CAT.sets.filter(s=>s.p.includes(id)).map(s=>s.n);
+  $('#sheetIn').innerHTML=`<div class="grab"><button data-act="fav" aria-label="Favorit" style="color:var(--acc);font-size:28px">${fav?'♥':'♡'}</button><button data-act="close" aria-label="Schließen">✕</button></div>
+  <div class="det">${img(id)}</div><div><h3>${esc(c[1])}</h3><div class="chips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${dots(c[4])}<span class="chip">${c[2]}</span><span class="chip">${c[0]}</span><span class="chip">${vname(c[10])}</span><span class="chip">${esc(c[3])}</span></div>
+  <div class="stats"><div><b>Kosten</b>${c[5]??'–'}</div><div><b>Power</b>${c[6]??'–'}</div><div><b>Counter</b>${c[7]??'–'}</div></div>
+  <div class="note">${esc(c[8]?c[8]+' · ':'')}${esc(c[9])}</div><div class="note">Enthalten in: ${esc(sets.join(', '))}</div>
+  <div style="display:none">${L==='c'?'Für chinesische Karten gibt es keine Preisquelle.':priceOf(id,L)!=null?`${L==='j'?'Yuyu-tei (japanisch, umgerechnet)':'Cardmarket-Trend'}: <b>${fmtE(priceOf(id,L))}</b> · Stand ${CAT.priceDate}`:'Kein Preis hinterlegt'}</div></div></div>
+  <h2 style="margin-top:18px">PREISE · ${LANG[L].toUpperCase()}</h2>${priceBlock(id,L)}
+  <div class="own">${ok?`<div class="o"><span>Anzahl auf ${LANG[L]}</span><button class="step" data-st="${L}" data-d="-1" aria-label="weniger">−</button><b>${cnt(id,L)}</b><button class="step" data-st="${L}" data-d="1" aria-label="mehr">+</button></div>`:`<div class="o"><span>Diese Karte gibt es nicht auf ${LANG[L]}.</span></div>`}</div>
+  <div class="fields"><label class="f">Mein Wert (€)<input inputmode="decimal" id="vw" value="${esc(v.w||'')}" placeholder="z. B. 12,50"></label><label class="f">PSA 10 Wert (€)<input inputmode="decimal" id="vp" value="${esc(v.p||'')}" placeholder="z. B. 85"></label></div>
+  <div class="links">
+    <a href="https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=${encodeURIComponent(c[0])}" target="_blank" rel="noopener">Cardmarket ↗</a>
+    <a href="https://www.ebay.de/sch/i.html?_nkw=${qn}+PSA+10${L==='j'?'+japanese':L==='c'?'+chinese':''}&LH_Sold=1&LH_Complete=1" target="_blank" rel="noopener">PSA 10 verkauft (eBay) ↗</a>
+    <a href="https://www.ebay.de/sch/i.html?_nkw=${q}+one+piece&LH_Sold=1&LH_Complete=1" target="_blank" rel="noopener">Ungraded verkauft (eBay) ↗</a>
+  </div>
+  ${S.decks.length?`<div class="fields" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label class="f">Zum Deck<select id="dsel">${S.decks.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></label><button class="btn on" data-act="todeck">+ Hinzufügen</button></div>`:''}`;
+  $('#sheet').dataset.id=id;$('#sheet').classList.remove('hidden');document.body.style.overflow='hidden';
+}
+function lineChart(pts){
+  pts=pts.filter(p=>p[1]!=null);if(pts.length<2)return'';
+  const W=320,H=150,pl=12,pr=12,pt=28,pb=30,vs=pts.map(p=>p[1]);let lo=Math.min(...vs),hi=Math.max(...vs);if(hi===lo){hi+=1;lo=Math.max(0,lo-1)}
+  const x=i=>pl+i*(W-pl-pr)/(pts.length-1),y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  const up=pts[pts.length-1][1]>=pts[0][1],col=up?'#86dba0':'#ff8f8f';
+  const d=pts.map((p,i)=>`${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
+  return`<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Preisverlauf"><polygon points="${x(0)},${H-pb} ${d} ${x(pts.length-1)},${H-pb}" fill="${col}" opacity=".12"/><polyline points="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  ${pts.map((p,i)=>{const lab=pts.length<=6||i===0||i===pts.length-1;return`<circle cx="${x(i)}" cy="${y(p[1])}" r="${lab?4.5:3}" fill="${col}"/>`+(lab?`<text x="${x(i)}" y="${y(p[1])-10}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" font-size="12" font-weight="700" fill="var(--ink)">${fmtE(p[1])}</text><text x="${x(i)}" y="${H-8}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" font-size="11" fill="var(--mute)">${p[0]}</text>`:'')}).join('')}</svg></div>`;
+}
+function movers(){
+  if(PREF.lang==='c')return'';
+  const xs=Object.keys(S.own).filter(i=>CAT.cards[i]&&cnt(i)&&wk(i)!=null).map(i=>[i,wk(i)]).sort((a,b)=>b[1]-a[1]);
+  if(!xs.length)return`<h2>KURSBEWEGUNGEN DER WOCHE</h2><div class="empty">${PREF.lang==='j'&&!(PR&&PR.dates.length>=2)?'Für japanische Karten erscheinen die Kursbewegungen nach der nächsten wöchentlichen Aktualisierung.':'Sobald du Karten abhakst, siehst du hier, welche steigen oder fallen.'}</div>`;
+  const sel=xs.length>10?[...xs.slice(0,5),...xs.slice(-5)]:xs,mx=Math.max(...sel.map(x=>Math.abs(x[1])),1);
+  return`<h2>KURSBEWEGUNGEN DER WOCHE</h2><div class="box">${sel.map(([i,w])=>{const pc=Math.min(50,Math.abs(w)/mx*50);
+    return`<button class="mv" data-card="${i}"><span class="nm">${esc(C(i)[1])} <span style="color:var(--mute);font-weight:600">${C(i)[0]}</span></span><span class="trk"><i style="${w>=0?`left:50%;width:${pc}%;background:#86dba0`:`right:50%;width:${pc}%;background:#ff8f8f`}"></i></span><span class="pc" style="color:${w>=0?'#86dba0':'#ff8f8f'}">${w>0?'+':''}${w.toLocaleString('de-DE',{maximumFractionDigits:1})} %</span></button>`}).join('')}
+  <div class="note">${PR&&PR.dates.length>=2?'Veränderung seit der letzten wöchentlichen Aktualisierung':'Ø der letzten 7 Tage gegenüber Ø der letzten 30 Tage (Cardmarket)'}.</div></div>`;
+}
+function histHtml(id,L){
+  const h=hist(id,L);if(!h.length)return'';
+  const rows=h.map((x,k)=>[x[0],x[1],k?((x[1]-h[k-1][1])/h[k-1][1]*100):null]).reverse();
+  return`<h2 style="font-size:18px;margin-top:16px">PREISVERLAUF</h2>${h.length>=2?lineChart(h.map(x=>[dshort(x[0]),x[1]])):''}
+  <div class="box" style="padding:6px 14px;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr style="color:var(--mute);font-size:12px;text-align:left"><th style="padding:6px 0">Woche vom</th><th>Preis</th><th style="text-align:right">Veränderung</th></tr></thead>
+  <tbody>${rows.map(r=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0">${r[0].split('-').reverse().join('.')}</td><td style="font-weight:700">${fmtE(r[1])}</td><td style="text-align:right;font-weight:700;color:${r[2]==null?'var(--mute)':r[2]>=0?'#86dba0':'#ff8f8f'}">${r[2]==null?'–':(r[2]>0?'+':'')+r[2].toLocaleString('de-DE',{maximumFractionDigits:1})+' %'}</td></tr>`).join('')}</tbody></table></div>
+  ${h.length<2?'<div class="note">Der Verlauf startet mit diesem Stand. Jede Woche kommt automatisch eine neue Zeile dazu.</div>':''}`;
+}
+function priceBlock(id,L){
+  const c=C(id);
+  if(L==='c')return'<div class="note">Für chinesische Karten gibt es keine Preisquelle. Trag unten deinen eigenen Wert ein.</div>';
+  if(L==='j'){const v=c[14];if(v==null)return'<div class="note">Für diese Karte hat Yuyu-tei keinen Preis.</div>';
+    const w=wk(id,'j');
+    return`<div class="pg"><div><b>Yuyu-tei</b>${fmtE(v)}</div><div><b>in Yen</b>${(Math.round(v*CAT.jpRate/10)*10).toLocaleString('de-DE')} ¥</div><div><b>Woche</b><span style="color:${w==null?'inherit':w>=0?'#86dba0':'#ff8f8f'}">${w==null?'–':(w>0?'+':'')+w.toLocaleString('de-DE',{maximumFractionDigits:1})+' %'}</span></div></div><div class="note">Verkaufspreis des japanischen Shops Yuyu-tei, umgerechnet mit 1 € = ${String(CAT.jpRate).replace('.',',')} ¥. Stand ${CAT.priceDate}.</div>${histHtml(id,'j')}`}
+  const m=c[15];if(c[12]==null||!m)return'<div class="note">Für diese Karte gibt es keinen Cardmarket-Preis.</div>';
+  const w=wk(id,'e');
+  return`${lineChart([['Ø 30 Tage',m[3]],['Ø 7 Tage',m[2]],['gestern',m[1]],['Trend',c[12]]])}<div class="pg"><div><b>Trend</b>${fmtE(c[12])}</div><div><b>Ab (günstigstes)</b>${m[0]!=null?fmtE(m[0]):'–'}</div><div><b>Woche</b><span style="color:${w==null?'inherit':w>=0?'#86dba0':'#ff8f8f'}">${w==null?'–':(w>0?'+':'')+w.toLocaleString('de-DE',{maximumFractionDigits:1})+' %'}</span></div>
+  <div><b>Ø gestern</b>${m[1]!=null?fmtE(m[1]):'–'}</div><div><b>Ø 7 Tage</b>${m[2]!=null?fmtE(m[2]):'–'}</div><div><b>Ø 30 Tage</b>${m[3]!=null?fmtE(m[3]):'–'}</div></div>
+  <div class="note">Cardmarket-Preisliste, Stand ${CAT.priceDate}. Das obere Diagramm zeigt die Durchschnittspreise von links (älter) nach rechts (aktuell). „Woche“ vergleicht den Durchschnitt der letzten 7 Tage mit dem der letzten 30 Tage${PR&&PR.dates.length>=2?', sobald mehrere Wochen gespeichert sind: mit dem Stand der Vorwoche':''}.</div>${histHtml(id,'e')}`;
+}
+function closeSheet(){$('#sheet').classList.add('hidden');document.body.style.overflow='';render()}
+function openFilter(){
+  const f=ui.filt,g=(k,arr,lab=x=>x)=>arr.map(x=>`<button data-fk="${k}" data-fv="${esc(x)}" class="${(k==='st'?f.st===x:f[k].includes(x))?'on':''}">${lab(x)}</button>`).join('');
+  $('#sheetIn').innerHTML=`<div class="grab"><button data-act="reset" aria-label="Zurücksetzen">↺</button><b>Filter & Sortierung</b><button data-act="close" aria-label="Schließen">✕</button></div>
+  <label class="f">Anzeigen</label><div class="fopts">${g('st',['all','have','miss','fav'],x=>({all:'Alle',have:'Habe ich',miss:'Fehlt',fav:'Favoriten'}[x]))}</div>
+  <label class="f">Sortierung</label><div class="fopts">${['no','name','price','chg'].filter(x=>x!=='chg'||PREF.lang!=='c').map(x=>`<button data-sort="${x}" class="${ui.sort===x?'on':''}">${{no:'Nummer',name:'Name',price:'Wert',chg:'Wochenänderung'}[x]}</button>`).join('')}</div>
+  <label class="f">Version</label><div class="fopts">${g('v',['Reg','Alt','SP'],vname)}</div>
+  <label class="f">Seltenheit</label><div class="fopts">${g('r',RORD)}</div>
+  <label class="f">Farbe</label><div class="fopts">${g('c',Object.keys(COL),x=>`<i class="dot" style="background:${COL[x]}"></i>`)}</div>
+  <label class="f">Kartentyp</label><div class="fopts">${g('t',['Leader','Character','Event','Stage'])}</div>`;
+  $('#sheet').dataset.id='';$('#sheet').classList.remove('hidden');
+}
+
+// ---------- scanner ----------
+let stream=null,worker=null,scanning=false,scanCode='',lastCode='',same=0,NOS=new Set();
+const normCode=t=>{t=(t||'').toUpperCase().replace(/\s+/g,'').replace(/[–—_]/g,'-');
+  const m=t.match(/(PRB|OP|ST|EB|P)([0-9OILSB]{2})?-?([0-9OILSB]{3})/);if(!m)return'';
+  const fix=x=>(x||'').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/S/g,'5').replace(/B/g,'8');
+  return m[1]+(m[2]?fix(m[2]):'')+'-'+fix(m[3])};
+function showHits(code){
+  const ids=Object.keys(CAT.cards).filter(i=>C(i)[0]===code),own=ids.filter(i=>regOK(i)),list=own.length?own:ids;
+  $('#hits').innerHTML=list.length?`<div style="font-weight:800">${code} · ${esc(C(list[0])[1])}</div>`+list.map(i=>{const c=C(i),n=cnt(i),b=bestVal(i);
+    return`<div class="li"><button data-card="${i}" style="width:64px;flex:none">${img(i,n?'':'miss')}</div></button><div class="grow"><div class="nm" style="font-size:15px">${vname(c[10])} · ${c[2]}</div><div class="sub" style="font-size:12px;color:var(--mute)">${esc((CAT.sets.find(st=>st.p.includes(i))||{n:''}).n)}</div><div class="chips"><span class="chip">${n} vorhanden</span>${b?`<span class="chip">${fmtE(b.x)}</span>`:''}</div></div><button class="btn on" data-act="add1" data-id="${i}">+1</button></div>`}).join('')+'<div class="note">Tippe auf „+1“ bei der passenden Version. Danach einfach die nächste Karte scannen.</div>':'<div class="empty">Nummer nicht gefunden.</div>';
+}
+async function camStart(){
+  const st=$('#scanst');if(!st||stream)return;
+  if(!navigator.mediaDevices?.getUserMedia){st.textContent='Dieses Gerät erlaubt hier keinen Kamerazugriff. Tippe die Nummer unten ein.';return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch(e){st.textContent='Kein Kamerazugriff. Bitte in den Einstellungen erlauben oder die Nummer eintippen.';return}
+  const v=$('#vid');if(!v){camStop();return}v.srcObject=stream;await v.play().catch(()=>{});
+  if(!worker){st.textContent='Texterkennung wird geladen (nur beim ersten Mal) …';
+    try{worker=await Tesseract.createWorker('eng',1);await worker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-',tessedit_pageseg_mode:'7'})}
+    catch(e){st.textContent='Texterkennung konnte nicht geladen werden. Tippe die Nummer unten ein.';return}}
+  st.textContent='Suche Kartennummer …';scanning=true;loop();
+}
+function camStop(){scanning=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+async function loop(){
+  while(scanning){
+    const v=$('#vid');if(!v||!v.videoWidth){await new Promise(r=>setTimeout(r,300));continue}
+    const W=v.videoWidth,H=v.videoHeight,sx=W*.12,sy=H*.38,sw=W*.76,sh=H*.24,k=Math.min(2,1400/sw);
+    cv.width=sw*k;cv.height=sh*k;cx.filter='grayscale(1) contrast(1.8)';cx.drawImage(v,sx,sy,sw,sh,0,0,cv.width,cv.height);
+    let code='';try{const r=await worker.recognize(cv);code=normCode(r.data.text)}catch(e){}
+    if(!scanning)break;
+    if(code&&NOS.has(code)){same=code===lastCode?same+1:1;lastCode=code;
+      if(same>=2&&code!==scanCode){scanCode=code;navigator.vibrate?.(60);$('#scanst').textContent='Gefunden: '+code;showHits(code)}}
+    await new Promise(r=>setTimeout(r,150));
+  }
+}
+
+// ---------- router ----------
+function render(){
+  if(!CAT)return;
+  const h=location.hash.slice(1)||'start';let html,title='',back=false,r=h;
+  if(h.startsWith('set-')){html=vSet(h.slice(4));title=h.slice(4);back='#sets';r='sets'}
+  else if(h.startsWith('deck-')){html=vDeck(h.slice(5));title='Deck';back='#decks';r='decks'}
+  else html={start:vStart,sets:vSets,favoriten:vFav,decks:vDecks,profil:vProfil,login:vLogin,scan:vScan}[h]?.()??vStart();
+  if(h==='login')r='profil';
+  if(h!=='scan')camStop();
+  $('#view').innerHTML=html;
+  if(h==='scan')camStart();
+  $('#back').classList.toggle('hidden',!back);$('#back').dataset.to=back||'';
+  $('#logo').classList.toggle('hidden',!!back);$('#title').classList.toggle('hidden',!back);$('#title').textContent=title;
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===r));
+  document.querySelectorAll('#langs button').forEach(b=>b.classList.toggle('on',b.dataset.l===PREF.lang));
+}
+let lastHash='';
+addEventListener('hashchange',()=>{const h=location.hash;if(h!==lastHash){ui.quick=false;ui.cq='';ui.filt={st:'all',v:[],r:[],c:[],t:[]};ui.sort='no';scrollTo(0,0)}lastHash=h;render()});
+
+// ---------- events ----------
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;const sid=$('#sheet').dataset.id;
+  if(t.id==='back'){location.hash=d.to;return}
+  if(d.jump){e.preventDefault();document.getElementById(d.jump)?.scrollIntoView({behavior:'smooth'});return}
+  if(d.l){PREF.lang=d.l;savePref();render();return}
+  if(d.tab){PREF.tab=d.tab;savePref();render();return}
+  if(d.view){PREF.view=d.view;savePref();render();return}
+  if(d.setlang){PREF.lang=d.setlang;savePref();render();return}
+  if(d.card&&!t.closest('#sheet')){
+    if(ui.quick&&location.hash.startsWith('#set-')){const id=d.card,n=cnt(id);setCnt(id,PREF.lang,n>=3?0:n+1);render();return}
+    openCard(d.card);return}
+  if(d.tog){const id=d.tog;setCnt(id,PREF.lang,cnt(id)?0:1);render();return}
+  if(d.st){const id=sid;setCnt(id,d.st,cnt(id,d.st)+(+d.d));openCard(id);return}
+  if(d.fk){const f=ui.filt;if(d.fk==='st')f.st=d.fv;else{const a=f[d.fk],i=a.indexOf(d.fv);i<0?a.push(d.fv):a.splice(i,1)}openFilter();return}
+  if(d.sort){ui.sort=d.sort;openFilter();return}
+  if(d.dk){const dk=S.decks.find(x=>'#deck-'+x.id===location.hash);if(!dk)return;dk.cards[d.dk]=(dk.cards[d.dk]||0)+(+d.d);if(dk.cards[d.dk]<=0)delete dk.cards[d.dk];queueMeta();render();return}
+  switch(d.act){
+    case'close':closeSheet();break;
+    case'skiplogin':LS.set('op-skiplogin',true);location.hash='#start';break;
+    case'logout':sb&&sb.auth.signOut();break;
+    case'camstop':camStop();$('#scanst').textContent='Kamera gestoppt.';break;
+    case'camstart':camStart();break;
+    case'add1':{const id=d.id;setCnt(id,PREF.lang,cnt(id)+1);toast(C(id)[1]+' +1 ('+LANG[PREF.lang]+')');showHits(scanCode);break}
+    case'reset':ui.filt={st:'all',v:[],r:[],c:[],t:[]};ui.sort='no';openFilter();break;
+    case'filter':openFilter();break;
+    case'quick':ui.quick=!ui.quick;render();break;
+    case'hidedone':PREF.hideDone=!PREF.hideDone;savePref();render();break;
+    case'fav':{const i=S.fav.indexOf(sid);i<0?S.fav.unshift(sid):S.fav.splice(i,1);queueMeta();openCard(sid);break}
+    case'todeck':{const dk=S.decks.find(x=>x.id===$('#dsel').value);if(dk){dk.cards[sid]=(dk.cards[sid]||0)+1;queueMeta();toast('Zu „'+dk.name+'“ hinzugefügt')}break}
+    case'deldeck':{if(t.dataset.sure){S.decks=S.decks.filter(x=>x.id!==d.id);queueMeta();location.hash='#decks'}else{t.dataset.sure=1;t.textContent='Wirklich löschen? Nochmal tippen'}break}
+    case'copy':navigator.clipboard?.writeText(JSON.stringify(S)).then(()=>toast('Sicherung kopiert')).catch(()=>toast('Kopieren nicht möglich'));break;
+    case'import':{try{const v=JSON.parse($('#imp').value);if(!v||typeof v.own!=='object')throw 0;const prev=S.own;for(const id in prev)for(const l in prev[id])pend.set(id+'|'+l,[id,l]);S={own:v.own||{},ts:v.ts||{},fav:v.fav||[],decks:v.decks||[],val:v.val||{}};
+      for(const id in S.own)for(const l in S.own[id])queueCard(id,l);queueMeta();toast('Sicherung geladen');render()}catch(x){toast('Das ist keine gültige Sicherung')}break}
+  }
+});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').classList.contains('hidden'))closeSheet()});
+document.addEventListener('input',e=>{
+  if(e.target.id==='q'){ui.q=e.target.value;$('#res').innerHTML=results();return}
+  if(e.target.id==='manual'){const c=normCode(e.target.value);if(c&&NOS.has(c)){scanCode=c;showHits(c)}else $('#hits').innerHTML='';return}
+  if(e.target.id==='sq'){ui.sq=e.target.value;$('#slist').innerHTML=setRows();return}
+  if(e.target.id==='cq'){ui.cq=e.target.value;const st=CAT.sets.find(x=>'#set-'+x.c===location.hash);if(st)$('#cards').innerHTML=cardsHtml(filtered(st));return}
+  if(e.target.id==='vw'||e.target.id==='vp'){const id=$('#sheet').dataset.id;const v={...(S.val[id]||{})};const x=e.target.value.replace(',','.').replace(/[^\d.]/g,'');
+    v[e.target.id==='vw'?'w':'p']=x;if(!v.w)delete v.w;if(!v.p)delete v.p;if(Object.keys(v).length)S.val[id]=v;else delete S.val[id];queueMeta()}
+});
+document.addEventListener('submit',async e=>{e.preventDefault();
+  if(e.target.id==='loginf'){const mode=e.submitter?.dataset.mode||'in',em=$('#lmail').value.trim(),pw=$('#lpw').value,er=$('#lerr');er.textContent='';
+    if(!sb){er.textContent='Keine Verbindung zum Server.';return}
+    if(mode==='up'){const {error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});er.style.color=error?'#ff8f8f':'#86dba0';er.textContent=error?'Fehler: '+error.message:'Fast geschafft! Öffne die E-Mail von Supabase und tippe auf den Link. Danach hier mit „Anmelden“ einloggen.'}
+    else{const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error){er.style.color='#ff8f8f';er.textContent=error.message.includes('confirm')?'Bitte zuerst den Link in der Bestätigungs-E-Mail antippen.':'Anmeldung fehlgeschlagen: E-Mail oder Passwort stimmt nicht.'}else location.hash='#start'}
+    return}if(e.target.id==='newdeck'){const n=$('#dname').value.trim();if(!n)return;
+  const id=Math.random().toString(36).slice(2,9);S.decks.push({id,name:n,cards:{}});queueMeta();location.hash='#deck-'+id}});
+
+// ---------- load ----------
+(async()=>{
+  try{
+    const r=await fetch('catalog.json');CAT=await r.json();
+    try{const q=await fetch('prices.json');if(q.ok){PR=await q.json();for(const id in CAT.cards){const c=CAT.cards[id],e=PR.e[id];c[12]=e?e[0]:null;c[15]=e?e.slice(1):null;c[14]=PR.j[id]??null}
+      CAT.priceDate=PR.updated.split('-').reverse().join('.');CAT.jpRate=PR.rate}}catch(e){}
+    NOS=new Set(Object.values(CAT.cards).map(c=>c[0]));
+    IMGN=Object.values(CAT.cards).reduce((m,c)=>c[13]?Math.max(m,c[13][0]*SPN+c[13][1]+1):m,0);
+    setSync(col?'':'Verbinde …');lastHash=location.hash;render();
+  }catch(e){setSync('Kartendaten konnten nicht geladen werden. Bitte neu laden.')}
+  initCloud();
+})();
+}
+</script>
+</body>
+</html>
