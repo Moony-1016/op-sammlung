@@ -228,6 +228,14 @@ textarea{height:120px;padding:10px;font-size:13px}
 .album::-webkit-scrollbar{display:none}
 .page{flex:0 0 100%;scroll-snap-align:center;background:var(--panel);border-radius:18px;padding:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:520px}
 @media(min-width:700px){.page{flex-basis:calc(50% - 7px)}}
+.seg{display:inline-flex;background:var(--panel);border-radius:14px;padding:4px;gap:2px}
+.seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:58px;height:50px;border-radius:10px;color:var(--mute);font-size:10px;font-weight:700}
+.seg button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.seg button.on{background:var(--acc);color:var(--deep)}
+.ghost{position:relative;display:block;width:100%}
+.ghost .ci{filter:grayscale(1) brightness(.55);opacity:.55}
+.ghost .tagm{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:var(--deep);color:var(--mute);border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:800;padding:1px 8px;white-space:nowrap}
+.setshead{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
 .slot{aspect-ratio:220/307;border-radius:7px;border:2px dashed var(--sea);display:grid;place-items:center;text-align:center;font-size:12px;font-weight:700;color:var(--mute);line-height:1.3;padding:4px;width:100%}
 .slot b{display:block;font:400 18px Bangers,Outfit,sans-serif;letter-spacing:.04em;color:var(--ink)}
 .pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px;font-weight:700;color:var(--mute);font-size:14px}
@@ -432,9 +440,9 @@ function setRows(){
   return out||'<div class="empty" style="margin-top:16px">Kein Set gefunden.</div>';
 }
 function vSets(){
-  return`<label class="search"><span aria-hidden="true">🔍</span><input id="sq" type="search" placeholder="Set suchen: OP-05, Egghead, Luffy …" value="${esc(ui.sq)}" autocomplete="off"></label>
+  return`<div class="setshead"><div class="hello" style="margin:0;flex:1">Sets</div>${seg('data-setsview',PREF.setsView==='shelf'?'shelf':'list',[['list','Liste'],['shelf','Regal']])}</div>
+  <label class="search"><span aria-hidden="true">🔍</span><input id="sq" type="search" placeholder="Set suchen: OP-05, Egghead, Luffy …" value="${esc(ui.sq)}" autocomplete="off"></label>
   <div class="jump">${GORD.map(([k,l,id])=>`<a href="#sets" data-jump="g-${id}">${id==='SP'?'Spezial':id==='P'?'Promo':id}</a>`).join('')}</div>
-  <div class="tools"><button class="btn ${PREF.setsView==='shelf'?'':'on'}" data-setsview="list">Liste</button><button class="btn ${PREF.setsView==='shelf'?'on':''}" data-setsview="shelf">Regal</button></div>
   <div class="note">Fortschritt für <b>${LANG[PREF.lang]}</b>.${PREF.setsView==='shelf'?'':' Durchgestrichen = in dieser Region nicht erschienen.'}</div>
   <div id="slist">${setRows()}</div>`;
 }
@@ -464,9 +472,7 @@ function vSet(code){
   return`<div class="shead"><div class="ring" style="--p:${pc}">${pc}%</div><div><h1>${esc(s.n)}</h1><div class="sub">${esc(s.c)} · ${LANG[PREF.lang]} · ${p.h} von ${p.t} Karten</div>${s.note?`<div class="sub">${esc(s.note)}</div>`:''}</div></div>
   <div class="rar">${rs}</div>
   <div class="tools">
-    <button class="btn ${PREF.view==='album'?'on':''}" data-view="album">Album</button>
-    <button class="btn ${PREF.view==='list'?'on':''}" data-view="list">Liste</button>
-    <button class="btn ${PREF.view==='grid'?'on':''}" data-view="grid">Raster</button>
+    ${seg('data-view',PREF.view,[['album','Album'],['list','Liste'],['grid','Raster']])}
     <button class="btn line" data-act="filter">Filter${nf>0?' ('+nf+')':''}</button>
     <button class="btn ${ui.quick?'on':''}" data-act="quick">⚡ Schnell abhaken</button>
   </div>
@@ -475,11 +481,17 @@ function vSet(code){
   <div id="cards">${cardsHtml(ids)}</div>
   <div class="note" style="margin-top:18px">Kartenbilder: offizielle Kartenliste von Bandai. Preise: ${PREF.lang==='j'?'Yuyu-tei (Japan), in Euro umgerechnet':PREF.lang==='c'?'keine Preisquelle für Chinesisch':'Cardmarket-Trend'}, Stand ${CAT.priceDate}.</div>`;
 }
+const ICO={album:'<path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 1-2-2zM13 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5z"/><path d="M7 7h1M7 10h1M16 7h1M16 10h1"/>',
+ list:'<path d="M9 6h11M9 12h11M9 18h11"/><rect x="3" y="4.5" width="3" height="3" rx=".6"/><rect x="3" y="10.5" width="3" height="3" rx=".6"/><rect x="3" y="16.5" width="3" height="3" rx=".6"/>',
+ grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>',
+ shelf:'<path d="M3 20h18"/><rect x="5" y="6" width="3" height="14" rx=".6"/><rect x="9.5" y="4" width="3" height="16" rx=".6"/><path d="M14.5 8.2l2.9-.8 3.3 12.2-2.9.8z"/>'};
+const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
+function seg(attr,cur,opts){return`<div class="seg" role="group">${opts.map(([v,l])=>`<button ${attr}="${v}" class="${cur===v?'on':''}" aria-label="${l}" title="${l}">${ico(v==='list'&&attr==='data-setsview'?'list':v)}<span>${l}</span></button>`).join('')}</div>`}
 function albumHtml(ids){
   const pages=[];for(let k=0;k<ids.length;k+=9)pages.push(ids.slice(k,k+9));
   return`<div class="album" id="album">${pages.map(pg=>`<div class="page">${pg.map(i=>{const c=C(i),n=cnt(i);
     return n?`<button data-card="${i}" aria-label="${esc(c[1])} ${c[0]}">${img(i)}${S.fav.includes(i)?'<span class="fv">♥</span>':''}<span class="cnt">${n}</span></div></button>`
-    :`<button data-card="${i}" class="slot" aria-label="${esc(c[1])} ${c[0]} fehlt"><span><b>${c[0].split('-')[1]||c[0]}</b>${c[2]}${c[10]!=='Reg'?'<br>'+vname(c[10]):''}</span></button>`}).join('')}</div>`).join('')}</div>
+    :`<button data-card="${i}" class="ghost" aria-label="${esc(c[1])} ${c[0]} fehlt">${img(i)}</div><span class="tagm">fehlt · ${c[0].split('-')[1]||c[0]}${c[10]!=='Reg'?' '+vname(c[10]):''}</span></button>`}).join('')}</div>`).join('')}</div>
   <div class="pager"><button data-act="pgprev" aria-label="Vorherige Seite">‹</button><span id="pgnum">Seite 1 / ${pages.length}</span><button data-act="pgnext" aria-label="Nächste Seite">›</button></div>`;
 }
 function cardsHtml(ids){if(ids.length&&PREF.view==='album')return albumHtml(ids);return ids.length?(PREF.view==='grid'?`<div class="grid">${ids.map(cell).join('')}</div>`:`<div class="list">${ids.map(lrow).join('')}</div>`):'<div class="empty" style="margin-top:16px">Keine Karten gefunden.</div>'}
@@ -541,7 +553,9 @@ function drawSent(){const el=$('#sent');if(!el)return;el.innerHTML=sentList.slic
 function vProfil(){return`<h2>KONTO</h2><div class="box">${uid?`<div>Angemeldet – deine Sammlung ist auf allen Geräten synchron.</div><div class="tools"><a class="btn on" href="#empfang">📲 Scan-Empfang öffnen</a><button class="btn line" data-act="logout">Abmelden</button></div><div class="note">Scan-Empfang: Mit dem Handy scannen, die Karte erscheint hier auf diesem Gerät.</div>`:`<div>Nicht angemeldet – deine Sammlung liegt nur auf diesem Gerät.</div><div class="tools"><a class="btn on" href="#login">Anmelden</a></div>`}</div>
   <h2>SPRACHE & ANSICHT</h2><div class="box">
   <div class="fopts">${['e','j','c'].map(l=>`<button data-setlang="${l}" class="${PREF.lang===l?'on':''}">${LANG[l]}</button>`).join('')}</div>
-  <div class="fopts"><button data-view="album" class="${PREF.view==='album'?'on':''}">Album</button><button data-view="list" class="${PREF.view==='list'?'on':''}">Liste</button><button data-view="grid" class="${PREF.view==='grid'?'on':''}">Raster</button>
+  <label class="f">Ansicht in einem Set</label><div style="margin:6px 0 12px">${seg('data-view',PREF.view,[['album','Album'],['list','Liste'],['grid','Raster']])}</div>
+  <label class="f">Ansicht der Set-Übersicht</label><div style="margin:6px 0 12px">${seg('data-setsview',PREF.setsView==='shelf'?'shelf':'list',[['list','Liste'],['shelf','Regal']])}</div>
+  <div class="fopts">
   <button data-act="hidedone" class="${PREF.hideDone?'on':''}">Vollständige Sets ausblenden</button></div>
   <div class="note">Englisch zeigt die globalen Sets, Japanisch und Chinesisch die Asia-Sets. Die Anzahl wird für jede Sprache getrennt gezählt.</div></div>
   <h2>DESIGN</h2><div class="box">
@@ -758,7 +772,7 @@ document.addEventListener('submit',async e=>{e.preventDefault();
       CAT.priceDate=PR.updated.split('-').reverse().join('.');CAT.jpRate=PR.rate}}catch(e){}
     NOS=new Set(Object.values(CAT.cards).map(c=>c[0]));
     IMGN=Object.values(CAT.cards).reduce((m,c)=>c[13]?Math.max(m,c[13][0]*SPN+c[13][1]+1):m,0);
-    setSync(col?'':'Verbinde …');lastHash=location.hash;render();
+    setSync('Verbinde …');lastHash=location.hash;render();
   }catch(e){setSync('Kartendaten konnten nicht geladen werden. Bitte neu laden.')}
   initCloud();
 })();
