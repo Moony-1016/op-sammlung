@@ -562,6 +562,17 @@ function vProfil(){return`<h2>KONTO</h2><div class="box">${uid?`<div>Angemeldet 
   <label class="f">Akzentfarbe (Überschriften, Knöpfe)</label><div class="sw">${Object.entries(ACCENTS).map(([k,[n,c]])=>`<button data-act="accent" data-v="${k}" class="${(PREF.accent||'rose')===k?'on':''}" style="background:${c}" aria-label="${n}" title="${n}"></button>`).join('')}</div>
   <label class="f">Hintergrund</label><div class="sw">${Object.entries(GROUNDS).map(([k,[n,g]])=>`<button data-act="ground" data-v="${k}" class="bgsw ${(PREF.ground||'pflaume')===k?'on':''}" style="background:${g.panel}">${n}</button>`).join('')}</div>
   <div class="note" style="margin-top:0">Gilt für dieses Gerät.</div></div>
+  <h2>CSV IMPORT & EXPORT</h2><div class="box">
+  <div class="note" style="margin-top:0">Für den Umzug von oder zu anderen Apps und Webseiten. Die Datei funktioniert auch mit Excel und Numbers.</div>
+  <div class="tools"><button class="btn on" data-act="csvexp">Sammlung als CSV exportieren</button></div>
+  <label class="f" style="margin-top:14px">CSV-Datei importieren<input id="csvfile" type="file" accept=".csv,.txt,text/csv,text/plain" style="padding:10px;height:auto"></label>
+  <div class="fields">
+    <label class="f">Wenn eine Karte schon da ist<select id="csvmode"><option value="add">Anzahl dazuzählen</option><option value="set">Anzahl ersetzen</option></select></label>
+    <label class="f">Sprache, falls keine Spalte<select id="csvlang"><option value="e">Englisch</option><option value="j">Japanisch</option><option value="c">Chinesisch</option></select></label>
+  </div>
+  <div id="csvprev"></div>
+  <details class="note"><summary>Welche Spalten werden erkannt?</summary>
+  Nötig ist nur die <b>Kartennummer</b> (z. B. OP05-119; Spaltennamen wie Nummer, Number, Card Number, ID, Code). Optional: <b>Anzahl</b> (Anzahl, Quantity, Qty, Amount, Count), <b>Sprache</b> (Sprache, Language – Werte wie EN/English/Englisch, JP/Japanese, CN/Chinese), <b>Version</b> (Version, Variant, Printing, Art – z. B. „Alternate“, „Parallel“, „Manga“, „SP“), <b>Mein Wert</b> und <b>PSA 10</b> in Euro, <b>Favorit</b> (ja/1). Exakte IDs wie OP05-119_p1 aus unserem Export werden direkt übernommen. Trennzeichen Komma, Semikolon oder Tab werden automatisch erkannt.</details></div>
   <h2>SICHERUNG</h2><div class="box">
   <div class="note" style="margin-top:0">Deine Sammlung wird automatisch online gespeichert. Zusätzlich kannst du eine Sicherung kopieren, zum Beispiel in eine Notiz.</div>
   <div class="tools"><button class="btn on" data-act="copy">Sicherung kopieren</button></div>
@@ -639,6 +650,79 @@ function openFilter(){
   <label class="f">Farbe</label><div class="fopts">${g('c',Object.keys(COL),x=>`<i class="dot" style="background:${COL[x]}"></i>`)}</div>
   <label class="f">Kartentyp</label><div class="fopts">${g('t',['Leader','Character','Event','Stage'])}</div>`;
   $('#sheet').dataset.id='';$('#sheet').classList.remove('hidden');
+}
+
+// ---------- CSV ----------
+const LCODE={e:'EN',j:'JP',c:'CN'};
+function csvExport(){
+  const sets={};for(const st of CAT.sets)for(const i of st.p)if(!sets[i])sets[i]=st.c+' '+st.n;
+  const q=v=>{v=String(v??'');return /[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=[['Karten-ID','Kartennummer','Name','Set','Seltenheit','Version','Sprache','Anzahl','Mein Wert EUR','PSA 10 EUR','Favorit']];
+  const ids=new Set([...Object.keys(S.own),...S.fav,...Object.keys(S.val)]);
+  for(const id of [...ids].sort()){if(!CAT.cards[id])continue;const c=C(id),v=S.val[id]||{},f=S.fav.includes(id)?'ja':'';
+    const langs=Object.keys(S.own[id]||{});const base=[id,c[0],c[1],sets[id]||'',c[2],vname(c[10])];
+    if(!langs.length)rows.push([...base,'','0',v.w||'',v.p||'',f]);
+    for(const l of langs)rows.push([...base,LCODE[l],S.own[id][l],v.w||'',v.p||'',f])}
+  const txt='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n');
+  const d=new Date(),name='op-sammlung-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.csv';
+  const blob=new Blob([txt],{type:'text/csv;charset=utf-8'}),f=new File([blob],name,{type:'text/csv'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})&&/iPhone|iPad|Android/.test(navigator.userAgent)){navigator.share({files:[f],title:name}).catch(()=>{});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('CSV exportiert ('+(rows.length-1)+' Zeilen)');
+}
+function parseCSV(t){
+  t=t.replace(/^\ufeff/,'');const first=t.split(/\r?\n/)[0]||'';
+  const sep=[';','\t',','].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],cur='',qt=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(qt){if(ch==='"'){if(t[i+1]==='"'){cur+='"';i++}else qt=false}else cur+=ch}
+    else if(ch==='"')qt=true;else if(ch===sep){row.push(cur);cur=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(cur);cur='';if(row.some(x=>x.trim()))rows.push(row);row=[]}
+    else cur+=ch}
+  row.push(cur);if(row.some(x=>x.trim()))rows.push(row);return rows;
+}
+const HDR={id:['karten-id','card_id','cardid','id','card id','product id'],no:['kartennummer','nummer','number','card number','card_number','cardnumber','collector number','code','card code','set number','nr'],
+  qty:['anzahl','quantity','qty','amount','count','menge','stück','stueck','copies'],lang:['sprache','language','lang'],ver:['version','variant','printing','art','finish','treatment','foil'],
+  w:['mein wert eur','mein wert','wert','value','price paid','preis'],p:['psa 10 eur','psa 10','psa10','psa'],fav:['favorit','favorite','favourite','fav']};
+function findCol(h,keys){const H=h.map(x=>x.trim().toLowerCase());for(const k of keys){const i=H.indexOf(k);if(i>=0)return i}for(const k of keys){const i=H.findIndex(x=>x.includes(k));if(i>=0)return i}return -1}
+function langOf(v,def){v=(v||'').trim().toLowerCase();if(!v)return def;if(/^(en|eng|english|englisch|global)/.test(v))return'e';if(/^(jp|ja|jap|japanese|japanisch|日本)/.test(v))return'j';if(/^(cn|zh|chi|chinese|chinesisch|中文|简体)/.test(v))return'c';return def}
+let CSVPLAN=null;
+function csvPrepare(text){
+  const rows=parseCSV(text);if(rows.length<1){$('#csvprev').innerHTML='<div class="err">Die Datei ist leer.</div>';return}
+  let h=rows[0],data=rows.slice(1);
+  let ci={};for(const k in HDR)ci[k]=findCol(h,HDR[k]);
+  if(ci.id<0&&ci.no<0){ // keine Kopfzeile erkannt: Spalte mit Kartennummern suchen
+    const col=h.findIndex(x=>normCode(x)&&NOS.has(normCode(x)));if(col>=0){ci={id:-1,no:col,qty:-1,lang:-1,ver:-1,w:-1,p:-1,fav:-1};data=rows}}
+  if(ci.id<0&&ci.no<0){$('#csvprev').innerHTML='<div class="err">Keine Spalte mit Kartennummern gefunden. Die Datei braucht eine Spalte wie „Kartennummer“ oder „Number“ mit Werten wie OP05-119.</div>';CSVPLAN=null;return}
+  const def=$('#csvlang').value,plan=[],bad=[];
+  for(const r of data){
+    const raw=((ci.id>=0?r[ci.id]:'')||'').trim(),rawNo=((ci.no>=0?r[ci.no]:'')||'').trim();let id='';
+    if(raw&&CAT.cards[raw])id=raw;
+    else{const code=normCode(rawNo||raw);
+      if(code&&NOS.has(code)){const all=Object.keys(CAT.cards).filter(i=>C(i)[0]===code).sort((a,b)=>(a.includes('_')?1:0)-(b.includes('_')?1:0)||a.localeCompare(b,undefined,{numeric:true}));
+        const ver=(ci.ver>=0?r[ci.ver]:'').toLowerCase();
+        if(/sp\b|special/.test(ver))id=all.find(i=>C(i)[10]==='SP')||'';
+        if(!id&&/alt|parallel|manga|aa\b|_p/.test(ver))id=all.find(i=>C(i)[10]==='Alt')||'';
+        if(!id)id=all.find(i=>C(i)[10]==='Reg')||all[0]}}
+    if(!id){bad.push(rawNo||raw||r.join(' '));continue}
+    const qv=ci.qty>=0?parseInt(String(r[ci.qty]).replace(/[^0-9-]/g,''),10):1;const qty=isNaN(qv)?1:qv;
+    const num=x=>{x=String(x||'').replace(',','.').replace(/[^0-9.]/g,'');return x&&!isNaN(+x)?x:''};
+    plan.push({id,l:langOf(ci.lang>=0?r[ci.lang]:'',def),qty,w:ci.w>=0?num(r[ci.w]):'',p:ci.p>=0?num(r[ci.p]):'',fav:ci.fav>=0&&/^(ja|yes|y|1|true|x|♥)$/i.test((r[ci.fav]||'').trim())});
+  }
+  CSVPLAN=plan;
+  const byL={e:0,j:0,c:0};for(const x of plan)byL[x.l]+=Math.max(0,x.qty);
+  $('#csvprev').innerHTML=`<div class="box" style="background:var(--deep);margin-top:12px">
+    <b>${plan.length.toLocaleString('de-DE')} Zeilen erkannt</b>${bad.length?`, <span style="color:#ff8f8f">${bad.length} nicht gefunden</span>`:''}
+    <div class="note" style="margin-top:4px">Karten: EN ${byL.e} · JP ${byL.j} · CN ${byL.c} · Modus: ${$('#csvmode').value==='add'?'dazuzählen':'ersetzen'}</div>
+    ${bad.length?`<div class="note">Nicht gefunden (Auszug): ${bad.slice(0,8).map(esc).join(', ')}</div>`:''}
+    ${plan.length?`<div class="tools"><button class="btn on" data-act="csvapply">Jetzt übernehmen</button><button class="btn line" data-act="csvcancel">Abbrechen</button></div>`:''}</div>`;
+}
+function csvApply(){
+  if(!CSVPLAN)return;const mode=$('#csvmode').value;const seen=new Set();let n=0;
+  for(const x of CSVPLAN){const k=x.id+'|'+x.l;
+    let q=mode==='set'&&!seen.has(k)?x.qty:cnt(x.id,x.l)+x.qty;seen.add(k);setCnt(x.id,x.l,q);n++;
+    if(x.w||x.p){const v={...(S.val[x.id]||{})};if(x.w)v.w=x.w;if(x.p)v.p=x.p;S.val[x.id]=v}
+    if(x.fav&&!S.fav.includes(x.id))S.fav.push(x.id)}
+  queueMeta();CSVPLAN=null;$('#csvprev').innerHTML='';const f=$('#csvfile');if(f)f.value='';toast(n.toLocaleString('de-DE')+' Zeilen übernommen');
 }
 
 // ---------- scanner ----------
@@ -740,6 +824,9 @@ document.addEventListener('click',e=>{
     case'fav':{const i=S.fav.indexOf(sid);i<0?S.fav.unshift(sid):S.fav.splice(i,1);queueMeta();openCard(sid);break}
     case'todeck':{const dk=S.decks.find(x=>x.id===$('#dsel').value);if(dk){dk.cards[sid]=(dk.cards[sid]||0)+1;queueMeta();toast('Zu „'+dk.name+'“ hinzugefügt')}break}
     case'deldeck':{if(t.dataset.sure){S.decks=S.decks.filter(x=>x.id!==d.id);queueMeta();location.hash='#decks'}else{t.dataset.sure=1;t.textContent='Wirklich löschen? Nochmal tippen'}break}
+    case'csvexp':csvExport();break;
+    case'csvapply':csvApply();break;
+    case'csvcancel':CSVPLAN=null;$('#csvprev').innerHTML='';$('#csvfile').value='';break;
     case'copy':navigator.clipboard?.writeText(JSON.stringify(S)).then(()=>toast('Sicherung kopiert')).catch(()=>toast('Kopieren nicht möglich'));break;
     case'import':{try{const v=JSON.parse($('#imp').value);if(!v||typeof v.own!=='object')throw 0;const prev=S.own;for(const id in prev)for(const l in prev[id])pend.set(id+'|'+l,[id,l]);S={own:v.own||{},ts:v.ts||{},fav:v.fav||[],decks:v.decks||[],val:v.val||{}};
       for(const id in S.own)for(const l in S.own[id])queueCard(id,l);queueMeta();toast('Sicherung geladen');render()}catch(x){toast('Das ist keine gültige Sicherung')}break}
@@ -748,6 +835,10 @@ document.addEventListener('click',e=>{
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('scroll',e=>{if(e.target.id!=='album')return;const al=e.target,n=al.children.length,w=al.children[0]?.getBoundingClientRect().width||1;const k=Math.min(n,Math.round(al.scrollLeft/(w+14))+1);const el=$('#pgnum');if(el)el.textContent='Seite '+k+' / '+n},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').classList.contains('hidden'))closeSheet()});
+document.addEventListener('change',e=>{
+  if(e.target.id==='csvfile'&&e.target.files[0]){const fr=new FileReader();fr.onload=()=>csvPrepare(String(fr.result));fr.readAsText(e.target.files[0])}
+  if((e.target.id==='csvmode'||e.target.id==='csvlang')&&$('#csvfile')?.files[0]){const fr=new FileReader();fr.onload=()=>csvPrepare(String(fr.result));fr.readAsText($('#csvfile').files[0])}
+});
 document.addEventListener('input',e=>{
   if(e.target.id==='q'){ui.q=e.target.value;$('#res').innerHTML=results();return}
   if(e.target.id==='manual'){const c=normCode(e.target.value);if(c&&NOS.has(c)){if(PREF.scanMode==='remote'){$('#hits').innerHTML=`<button class="btn on" data-act="sendmanual" data-code="${c}">${c} ans andere Gerät senden</button>`}else{scanCode=c;showHits(c)}}else $('#hits').innerHTML='';return}
