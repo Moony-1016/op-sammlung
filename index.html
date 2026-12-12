@@ -279,6 +279,9 @@ function listen(){
     if(Object.keys(o).length)S.own[r.card_id]=o;else{delete S.own[r.card_id];delete S.ts[r.card_id]}cache();softRender();
   }).on('postgres_changes',{event:'*',schema:'public',table:'meta',filter:'user_id=eq.'+uid},p=>{
     if(metaDirty||!p.new)return;S.fav=p.new.fav||[];S.decks=p.new.decks||[];S.val=p.new.val||{};cache();softRender();
+  }).on('postgres_changes',{event:'INSERT',schema:'public',table:'scan_events',filter:'user_id=eq.'+uid},p=>{
+    const r=p.new;if(!r||RECV.some(x=>x.id===r.id))return;RECV.unshift(r);
+    if(location.hash==='#empfang'){navigator.vibrate?.(60);renderRecv()}else if(PREF.scanMode!=='remote'||location.hash!=='#scan')toast('Neuer Scan: '+r.code+' – unter Profil → Scan-Empfang');
   }).subscribe();
   addEventListener('focus',()=>loadCloud().catch(()=>{}));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCloud().catch(()=>{})});
@@ -449,13 +452,30 @@ function vLogin(){
   <div class="note">Beim ersten Mal tippst du auf „Neues Konto anlegen“. Du bekommst eine E-Mail von Supabase – tippe auf den Link darin, danach kannst du dich hier anmelden.</div>
   <div class="tools"><button class="btn line" type="button" data-act="skiplogin">Ohne Anmeldung nutzen</button></div></form>`;
 }
-function vScan(){return`<div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div class="hint">Kartennummer unten rechts (z. B. OP05-119) in den Rahmen halten</div></div>
+function vScan(){const rm=PREF.scanMode==='remote';return`<div class="fopts" style="margin-top:12px"><button data-scanmode="local" class="${rm?'':'on'}">Hier abhaken</button><button data-scanmode="remote" class="${rm?'on':''}">Als Kamera fürs andere Gerät</button></div>
+  ${rm?(uid?`<div class="quick">Kamera-Modus: Erkannte Karten werden an dein anderes Gerät geschickt. Öffne dort <b>Profil → Scan-Empfang</b>.</div>`:`<div class="quick">Für den Kamera-Modus musst du auf beiden Geräten angemeldet sein. <a href="#login" style="color:inherit;font-weight:800">Jetzt anmelden</a></div>`):''}
+  <div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div class="hint">Kartennummer unten rechts (z. B. OP05-119) in den Rahmen halten</div></div>
   <div class="scanst" id="scanst">Kamera wird gestartet …</div>
   <div class="tools"><button class="btn line" data-act="camstop">Kamera stoppen</button><button class="btn line" data-act="camstart">Kamera starten</button></div>
   <label class="f" style="margin-top:14px">Oder Nummer eintippen<input id="manual" placeholder="z. B. OP05-119" autocomplete="off" autocapitalize="characters" style="display:block;width:100%;height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--deep);padding:0 12px;font-size:16px;margin-top:4px"></label>
   <div class="hits" id="hits"></div>
+  ${rm?'<div class="hits" id="sent"></div>':''}
   <div class="note">Die Erkennung läuft direkt auf deinem Gerät. Gezählt wird für <b>${LANG[PREF.lang]}</b> – die Sprache stellst du oben um.</div>`}
-function vProfil(){return`<h2>KONTO</h2><div class="box">${uid?`<div>Angemeldet – deine Sammlung ist auf allen Geräten synchron.</div><div class="tools"><button class="btn line" data-act="logout">Abmelden</button></div>`:`<div>Nicht angemeldet – deine Sammlung liegt nur auf diesem Gerät.</div><div class="tools"><a class="btn on" href="#login">Anmelden</a></div>`}</div>
+function vRecv(){return`<h2>SCAN-EMPFANG</h2>${uid?`<div class="box">Dieses Gerät empfängt jetzt die Scans von deinem Handy. Stell das Handy unter <b>Scan → „Als Kamera fürs andere Gerät“</b>. Gezählt wird hier für <b>${LANG[PREF.lang]}</b>.</div>`:`<div class="box">Bitte zuerst <a href="#login" style="color:var(--acc)">anmelden</a> – auf beiden Geräten mit demselben Konto.</div>`}
+  <div id="recv" class="hits"></div>`}
+let RECV=[];
+function renderRecv(){const el=$('#recv');if(!el)return;
+  el.innerHTML=RECV.length?RECV.map(r=>`<div class="box" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1">${esc(r.code)} <span style="color:var(--mute);font-weight:600;font-size:13px">${new Date(r.created_at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span></b><button class="btn line" data-act="recvdone" data-id="${r.id}">Erledigt</button></div><div class="hits">${hitsHtml(r.code)}</div></div>`).join(''):'<div class="empty">Noch keine Scans empfangen. Halte mit dem Handy eine Karte in den Rahmen.</div>'}
+async function loadRecv(){if(!sb||!uid)return;const since=new Date(Date.now()-6*3600e3).toISOString();
+  const {data}=await sb.from('scan_events').select('id,code,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(40);RECV=data||[];renderRecv()}
+let sentList=[];
+async function sendScan(code){
+  sentList.unshift({code,t:new Date(),ok:null});drawSent();
+  const {error}=sb&&uid?await sb.from('scan_events').insert({code,device:navigator.userAgent.includes('iPhone')?'iPhone':'Gerät'}):{error:1};
+  sentList[0].ok=!error;drawSent();if(error&&$('#scanst'))$('#scanst').textContent=uid?'Senden fehlgeschlagen – Verbindung prüfen':'Nicht gesendet – bitte zuerst anmelden';
+}
+function drawSent(){const el=$('#sent');if(!el)return;el.innerHTML=sentList.slice(0,12).map(x=>`<div class="li" style="padding:10px 14px"><div class="grow"><div class="nm" style="font-size:16px">${esc(x.code)} · ${esc((Object.values(CAT.cards).find(c=>c[0]===x.code)||[,''])[1])}</div><div class="sub" style="font-size:12px;color:var(--mute)">${x.t.toLocaleTimeString('de-DE')}</div></div><b style="color:${x.ok===false?'#ff8f8f':'#86dba0'}">${x.ok===null?'…':x.ok?'gesendet ✓':'Fehler'}</b></div>`).join('')}
+function vProfil(){return`<h2>KONTO</h2><div class="box">${uid?`<div>Angemeldet – deine Sammlung ist auf allen Geräten synchron.</div><div class="tools"><a class="btn on" href="#empfang">📲 Scan-Empfang öffnen</a><button class="btn line" data-act="logout">Abmelden</button></div><div class="note">Scan-Empfang: Mit dem Handy scannen, die Karte erscheint hier auf diesem Gerät.</div>`:`<div>Nicht angemeldet – deine Sammlung liegt nur auf diesem Gerät.</div><div class="tools"><a class="btn on" href="#login">Anmelden</a></div>`}</div>
   <h2>SPRACHE & ANSICHT</h2><div class="box">
   <div class="fopts">${['e','j','c'].map(l=>`<button data-setlang="${l}" class="${PREF.lang===l?'on':''}">${LANG[l]}</button>`).join('')}</div>
   <div class="fopts"><button data-view="list" class="${PREF.view==='list'?'on':''}">Liste</button><button data-view="grid" class="${PREF.view==='grid'?'on':''}">Raster</button>
@@ -541,14 +561,15 @@ function openFilter(){
 }
 
 // ---------- scanner ----------
-let stream=null,worker=null,scanning=false,scanCode='',lastCode='',same=0,NOS=new Set();
+let stream=null,worker=null,scanning=false,scanCode='',lastCode='',same=0,miss=0,NOS=new Set();
 const normCode=t=>{t=(t||'').toUpperCase().replace(/\s+/g,'').replace(/[–—_]/g,'-');
   const m=t.match(/(PRB|OP|ST|EB|P)([0-9OILSB]{2})?-?([0-9OILSB]{3})/);if(!m)return'';
   const fix=x=>(x||'').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/S/g,'5').replace(/B/g,'8');
   return m[1]+(m[2]?fix(m[2]):'')+'-'+fix(m[3])};
-function showHits(code){
+function showHits(code){const h=$('#hits');if(h)h.innerHTML=hitsHtml(code)}
+function hitsHtml(code){
   const ids=Object.keys(CAT.cards).filter(i=>C(i)[0]===code),own=ids.filter(i=>regOK(i)),list=own.length?own:ids;
-  $('#hits').innerHTML=list.length?`<div style="font-weight:800">${code} · ${esc(C(list[0])[1])}</div>`+list.map(i=>{const c=C(i),n=cnt(i),b=bestVal(i);
+  return list.length?`<div style="font-weight:800">${code} · ${esc(C(list[0])[1])}</div>`+list.map(i=>{const c=C(i),n=cnt(i),b=bestVal(i);
     return`<div class="li"><button data-card="${i}" style="width:64px;flex:none">${img(i,n?'':'miss')}</div></button><div class="grow"><div class="nm" style="font-size:15px">${vname(c[10])} · ${c[2]}</div><div class="sub" style="font-size:12px;color:var(--mute)">${esc((CAT.sets.find(st=>st.p.includes(i))||{n:''}).n)}</div><div class="chips"><span class="chip">${n} vorhanden</span>${b?`<span class="chip">${fmtE(b.x)}</span>`:''}</div></div><button class="btn on" data-act="add1" data-id="${i}">+1</button></div>`}).join('')+'<div class="note">Tippe auf „+1“ bei der passenden Version. Danach einfach die nächste Karte scannen.</div>':'<div class="empty">Nummer nicht gefunden.</div>';
 }
 async function camStart(){
@@ -571,8 +592,11 @@ async function loop(){
     cv.width=sw*k;cv.height=sh*k;cx.filter='grayscale(1) contrast(1.8)';cx.drawImage(v,sx,sy,sw,sh,0,0,cv.width,cv.height);
     let code='';try{const r=await worker.recognize(cv);code=normCode(r.data.text)}catch(e){}
     if(!scanning)break;
-    if(code&&NOS.has(code)){same=code===lastCode?same+1:1;lastCode=code;
-      if(same>=2&&code!==scanCode){scanCode=code;navigator.vibrate?.(60);$('#scanst').textContent='Gefunden: '+code;showHits(code)}}
+    if(code&&NOS.has(code)){miss=0;same=code===lastCode?same+1:1;lastCode=code;
+      if(same>=2&&code!==scanCode){scanCode=code;navigator.vibrate?.(60);
+        if(PREF.scanMode==='remote'){$('#scanst').textContent='Gesendet: '+code+' – nächste Karte';sendScan(code);$('#hits').innerHTML=''}
+        else{$('#scanst').textContent='Gefunden: '+code;showHits(code)}}}
+    else if(++miss>=3){scanCode='';lastCode='';same=0;if(PREF.scanMode==='remote')$('#scanst').textContent='Suche Kartennummer …'}
     await new Promise(r=>setTimeout(r,150));
   }
 }
@@ -583,11 +607,12 @@ function render(){
   const h=location.hash.slice(1)||'start';let html,title='',back=false,r=h;
   if(h.startsWith('set-')){html=vSet(h.slice(4));title=h.slice(4);back='#sets';r='sets'}
   else if(h.startsWith('deck-')){html=vDeck(h.slice(5));title='Deck';back='#decks';r='decks'}
-  else html={start:vStart,sets:vSets,favoriten:vFav,decks:vDecks,profil:vProfil,login:vLogin,scan:vScan}[h]?.()??vStart();
-  if(h==='login')r='profil';
+  else html={start:vStart,sets:vSets,favoriten:vFav,decks:vDecks,profil:vProfil,login:vLogin,scan:vScan,empfang:vRecv}[h]?.()??vStart();
+  if(h==='login'||h==='empfang')r='profil';
   if(h!=='scan')camStop();
   $('#view').innerHTML=html;
   if(h==='scan')camStart();
+  if(h==='empfang')loadRecv();
   $('#back').classList.toggle('hidden',!back);$('#back').dataset.to=back||'';
   $('#logo').classList.toggle('hidden',!!back);$('#title').classList.toggle('hidden',!back);$('#title').textContent=title;
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===r));
@@ -604,6 +629,7 @@ document.addEventListener('click',e=>{
   if(d.l){PREF.lang=d.l;savePref();render();return}
   if(d.tab){PREF.tab=d.tab;savePref();render();return}
   if(d.view){PREF.view=d.view;savePref();render();return}
+  if(d.scanmode){PREF.scanMode=d.scanmode;savePref();camStop();render();return}
   if(d.setlang){PREF.lang=d.setlang;savePref();render();return}
   if(d.card&&!t.closest('#sheet')){
     if(ui.quick&&location.hash.startsWith('#set-')){const id=d.card,n=cnt(id);setCnt(id,PREF.lang,n>=3?0:n+1);render();return}
@@ -619,7 +645,9 @@ document.addEventListener('click',e=>{
     case'logout':sb&&sb.auth.signOut();break;
     case'camstop':camStop();$('#scanst').textContent='Kamera gestoppt.';break;
     case'camstart':camStart();break;
-    case'add1':{const id=d.id;setCnt(id,PREF.lang,cnt(id)+1);toast(C(id)[1]+' +1 ('+LANG[PREF.lang]+')');showHits(scanCode);break}
+    case'add1':{const id=d.id;setCnt(id,PREF.lang,cnt(id)+1);toast(C(id)[1]+' +1 ('+LANG[PREF.lang]+')');if(location.hash==='#empfang')renderRecv();else showHits(scanCode);break}
+    case'recvdone':{const id=+d.id;RECV=RECV.filter(r=>r.id!==id);renderRecv();sb&&sb.from('scan_events').delete().eq('id',id).then(()=>{});break}
+    case'sendmanual':{sendScan(d.code);$('#manual').value='';$('#hits').innerHTML='';break}
     case'reset':ui.filt={st:'all',v:[],r:[],c:[],t:[]};ui.sort='no';openFilter();break;
     case'filter':openFilter();break;
     case'quick':ui.quick=!ui.quick;render();break;
@@ -636,7 +664,7 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').classList.contains('hidden'))closeSheet()});
 document.addEventListener('input',e=>{
   if(e.target.id==='q'){ui.q=e.target.value;$('#res').innerHTML=results();return}
-  if(e.target.id==='manual'){const c=normCode(e.target.value);if(c&&NOS.has(c)){scanCode=c;showHits(c)}else $('#hits').innerHTML='';return}
+  if(e.target.id==='manual'){const c=normCode(e.target.value);if(c&&NOS.has(c)){if(PREF.scanMode==='remote'){$('#hits').innerHTML=`<button class="btn on" data-act="sendmanual" data-code="${c}">${c} ans andere Gerät senden</button>`}else{scanCode=c;showHits(c)}}else $('#hits').innerHTML='';return}
   if(e.target.id==='sq'){ui.sq=e.target.value;$('#slist').innerHTML=setRows();return}
   if(e.target.id==='cq'){ui.cq=e.target.value;const st=CAT.sets.find(x=>'#set-'+x.c===location.hash);if(st)$('#cards').innerHTML=cardsHtml(filtered(st));return}
   if(e.target.id==='vw'||e.target.id==='vp'){const id=$('#sheet').dataset.id;const v={...(S.val[id]||{})};const x=e.target.value.replace(',','.').replace(/[^\d.]/g,'');
