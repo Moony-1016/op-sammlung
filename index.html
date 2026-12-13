@@ -245,6 +245,11 @@ textarea{height:120px;padding:10px;font-size:13px}
 .cam .nzone{position:absolute;left:45%;right:2%;top:85%;bottom:2%;border:2px dashed #fff9;border-radius:6px}
 .cam .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
 .strip .fv{position:relative}.strip .own{position:absolute;right:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--acc);color:var(--deep);font-size:12px;font-weight:800;display:grid;place-items:center}
+.ltabs button small{font-size:11px;opacity:.7;margin-left:4px}.fchips button.add,.lsel button.add{border-style:dashed;color:var(--mute)}
+.lform{display:flex;gap:8px;margin:4px 0 10px}.lform input{flex:1;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--deep);color:var(--ink);padding:0 12px;font-size:16px}
+.lsel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 4px}.lsel span{font-size:13px;color:var(--mute);font-weight:700;margin-right:4px}
+.lsel button{height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);font-weight:700;font-size:13px}.lsel button.on{background:var(--acc);color:var(--deep);border-color:var(--acc)}
+.gcell .own{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--acc);color:var(--deep);font-size:11px;font-weight:800;display:grid;place-items:center;z-index:2}
 .scanst{margin-top:10px;font-weight:700;min-height:24px}
 .cam.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:flash .45s ease-out forwards;pointer-events:none}
 @keyframes flash{from{opacity:.75}to{opacity:0}}
@@ -326,7 +331,7 @@ const GROUPS={main:[['premium','Premium Booster'],['extra','Extra Booster'],['bo
 const SPN=48,SPC=8;
 let CAT=null,IMGN=0,PR=null;
 // state
-let S=LS.get('op-state',{own:{},ts:{},fav:[],decks:[],val:{}});
+let S=LS.get('op-state',{own:{},ts:{},fav:[],decks:[],val:{}});if(!Array.isArray(S.lists))S.lists=[];
 let PREF=LS.get('op-pref',{lang:'e',view:'album',tab:'main',hideDone:false});
 if(!PREF.v2){PREF.view='album';PREF.v2=1;LS.set('op-pref',PREF)}
 const ACCENTS={rose:['Rosé','#eeaac6'],lavendel:['Lavendel','#c4b3f2'],mint:['Mint','#8fdcc2'],pfirsich:['Pfirsich','#f6bb94'],himmel:['Himmelblau','#9fcaf2']};
@@ -356,7 +361,7 @@ async function flush(){
     for(const [id,l] of items){const q=cnt(id,l);if(q>0)up.push({user_id:uid,card_id:id,lang:l,qty:q,updated_at:now});else del[l].push(id)}
     for(let k=0;k<up.length;k+=500){const {error}=await sb.from('collection').upsert(up.slice(k,k+500));if(error)throw error}
     for(const l in del)for(let k=0;k<del[l].length;k+=200){const {error}=await sb.from('collection').delete().eq('user_id',uid).eq('lang',l).in('card_id',del[l].slice(k,k+200));if(error)throw error}
-    if(doMeta){const {error}=await sb.from('meta').upsert({user_id:uid,fav:S.fav,decks:S.decks,val:S.val,updated_at:now});if(error)throw error}
+    if(doMeta){const {error}=await sb.from('meta').upsert({user_id:uid,fav:S.fav,decks:S.decks,val:S.val,lists:S.lists,updated_at:now});if(error)throw error}
     setSync('Gespeichert · alle Geräte synchron');
   }catch(e){for(const it of items)if(!pend.has(it[0]+'|'+it[1]))pend.set(it[0]+'|'+it[1],it);if(doMeta)metaDirty=true;setSync('Offline – wird gespeichert, sobald wieder Verbindung besteht');setTimeout(flush,5000)}
   flushing=false;if(pend.size||metaDirty)sched();
@@ -365,14 +370,14 @@ let rtimer=null;function softRender(){clearTimeout(rtimer);rtimer=setTimeout(()=
 async function loadCloud(){
   setSync('Lade deine Sammlung …');
   const rows=[];for(let k=0;;k+=1000){const {data,error}=await sb.from('collection').select('card_id,lang,qty,updated_at').order('card_id').range(k,k+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
-  const {data:m,error:me}=await sb.from('meta').select('fav,decks,val').maybeSingle();if(me)throw me;
+  const {data:m,error:me}=await sb.from('meta').select('fav,decks,val,lists').maybeSingle();if(me)throw me;
   if(!rows.length&&!m&&(Object.keys(S.own).length||S.fav.length||S.decks.length)){ // erste Anmeldung: lokale Daten hochladen
     for(const id in S.own)for(const l in S.own[id])pend.set(id+'|'+l,[id,l]);metaDirty=true;await flush();return;
   }
   const own={},ts={};
   for(const r of rows){(own[r.card_id]||(own[r.card_id]={}))[r.lang]=r.qty;const t=Date.parse(r.updated_at);if(!ts[r.card_id]||t>ts[r.card_id])ts[r.card_id]=t}
   for(const [id,l] of pend.values()){const q=(S.own[id]||{})[l]||0;(own[id]||(own[id]={}))[l]=q;if(!q)delete own[id][l];if(!Object.keys(own[id]).length)delete own[id]}
-  S.own=own;S.ts=ts;if(m&&!metaDirty){S.fav=m.fav||[];S.decks=m.decks||[];S.val=m.val||{}}
+  S.own=own;S.ts=ts;if(m&&!metaDirty){S.fav=m.fav||[];S.decks=m.decks||[];S.val=m.val||{};S.lists=m.lists||[]}
   cache();setSync('Synchron · alle Geräte zeigen dasselbe');render();
 }
 function listen(){
@@ -381,7 +386,7 @@ function listen(){
     const o={...(S.own[r.card_id]||{})};if(p.eventType==='DELETE'||!r.qty)delete o[r.lang];else{o[r.lang]=r.qty;S.ts[r.card_id]=Date.parse(r.updated_at)||Date.now()}
     if(Object.keys(o).length)S.own[r.card_id]=o;else{delete S.own[r.card_id];delete S.ts[r.card_id]}cache();softRender();
   }).on('postgres_changes',{event:'*',schema:'public',table:'meta',filter:'user_id=eq.'+uid},p=>{
-    if(metaDirty||!p.new)return;S.fav=p.new.fav||[];S.decks=p.new.decks||[];S.val=p.new.val||{};cache();softRender();
+    if(metaDirty||!p.new)return;S.fav=p.new.fav||[];S.decks=p.new.decks||[];S.val=p.new.val||{};S.lists=p.new.lists||[];cache();softRender();
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'scan_events',filter:'user_id=eq.'+uid},p=>{
     const r=p.new;if(!r||RECV.some(x=>x.id===r.id))return;RECV.unshift(r);
     if(location.hash==='#empfang'){navigator.vibrate?.(60);renderRecv()}
@@ -591,13 +596,21 @@ function albumHtml(ids){
   <div class="pager"><button data-act="pgprev" aria-label="Vorherige Seite">‹</button><span id="pgnum">Seite 1 / ${pages.length}</span><button data-act="pgnext" aria-label="Nächste Seite">›</button></div>`;
 }
 function cardsHtml(ids){if(ids.length&&PREF.view==='album')return albumHtml(ids);return ids.length?(PREF.view==='grid'?`<div class="grid">${ids.map(cell).join('')}</div>`:`${lhead()}<div class="list lglist">${ids.map(lrow).join('')}</div>`):'<div class="empty" style="margin-top:16px">Keine Karten gefunden.</div>'}
-function cell(id){const c=C(id),n=cnt(id),fav=S.fav.includes(id);
-  return`<button data-card="${id}" class="slotc gcell" aria-label="${esc(c[1])} ${c[0]}">${img(id,n?'':'miss')}${fav?'<span class="fv">♥</span>':''}${n?`<span class="cnt">${n}</span>`:''}</div><span class="plus" role="button" data-plus="${id}" aria-label="${esc(c[1])} ${c[0]} hinzufügen">+</span><div class="no">${c[0]} · ${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}</div></button>`}
+function cell(id,color){const c=C(id),n=cnt(id),fav=S.fav.includes(id);
+  return`<button data-card="${id}" class="slotc gcell" aria-label="${esc(c[1])} ${c[0]}">${img(id,n||color?'':'miss')}${color&&n?'<b class="own">✓</b>':''}${fav?'<span class="fv">♥</span>':''}${n?`<span class="cnt">${n}</span>`:''}</div><span class="plus" role="button" data-plus="${id}" aria-label="${esc(c[1])} ${c[0]} hinzufügen">+</span><div class="no">${c[0]} · ${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}</div></button>`}
 function lrow(id){const c=C(id),n=cnt(id),fav=S.fav.includes(id),gz=zParse(((S.val[id]||{}).z||{})[PREF.lang]);
   return`<div class="lg ${n?'':'miss'}"><button class="lgc" data-card="${id}"><span class="lno">${c[0]}</span>${img(id)}</div><span class="lnm"><b>${esc(c[1])}</b><small>${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}${fav?' · <i>♥</i>':''}${gz?` · <i class="gb">${gz.g} ${gz.n.replace('.',',')}</i>`:''}</small></span></button><button class="ladd ${n?'on':''}" data-add="${id}" aria-label="${esc(c[1])} ${c[0]} hinzufügen">${n?'✓'+(n>1?`<sup>${n}</sup>`:''):'+'}</button></div>`}
 function lhead(){const a=k=>ui.sort===k?' on':'';return`<div class="lgh"><div class="lgc"><button class="${a('no')}" data-lsort="no">Nr.</button><span></span><button class="${a('name')}" data-lsort="name">Karte</button></div><span></span></div>`}
-function vFav(){const f=S.fav.filter(i=>CAT.cards[i]&&regOK(i));
-  return`<h2>MEINE FAVORITEN <span class="n">${f.length}</span></h2>${f.length?`<div class="grid">${f.map(cell).join('')}</div>`:'<div class="empty">Noch keine Favoriten. Öffne eine Karte und tippe auf ♡.</div>'}`}
+function vFav(){const cur=ui.flist&&S.lists.find(l=>l.id===ui.flist)?ui.flist:'fav',lst=S.lists.find(l=>l.id===cur);
+  const ids=(cur==='fav'?S.fav:lst.ids).filter(i=>CAT.cards[i]&&regOK(i));
+  const tabs=`<button data-flist="fav" class="${cur==='fav'?'on':''}">♥ Favoriten<small>${S.fav.filter(i=>CAT.cards[i]&&regOK(i)).length}</small></button>`+S.lists.map(l=>`<button data-flist="${l.id}" class="${cur===l.id?'on':''}">${esc(l.n)}<small>${l.ids.filter(i=>CAT.cards[i]&&regOK(i)).length}</small></button>`).join('')+`<button data-act="newlist" class="add">+ Neue Liste</button>`;
+  const own=ids.filter(i=>cnt(i)>0).length;
+  return`<h2>MEINE LISTEN</h2><div class="fchips ltabs">${tabs}</div><div id="lform"></div>
+  ${lst?`<div class="ffoot" style="margin:2px 0 8px"><span>${ids.length} Karten · ${own} im Besitz</span><span><button data-act="rnlist">Umbenennen</button> · <button data-act="dellist">Löschen</button></span></div>`:`<div class="ffoot" style="margin:2px 0 8px"><span>${ids.length} Karten · ${own} im Besitz</span></div>`}
+  ${ids.length?`<div class="grid">${ids.map(i=>cell(i,1)).join('')}</div>`:`<div class="empty">${lst?'Diese Liste ist noch leer. Öffne eine Karte und tippe unter „Listen“ auf den Namen der Liste.':'Noch keine Favoriten. Öffne eine Karte und tippe auf ♡.'}</div>`}`}
+function listForm(mode){const l=S.lists.find(x=>x.id===ui.flist);const el=$('#lform');if(!el)return;
+  el.innerHTML=`<div class="lform"><input id="lname" maxlength="30" placeholder="z. B. Wunschliste, Deck-Ideen" value="${mode==='rn'&&l?esc(l.n):''}"><button class="btn on" data-act="${mode==='rn'?'rnsave':'mklist'}">${mode==='rn'?'Speichern':'Anlegen'}</button></div>`;$('#lname').focus()}
+function listChips(id){return`<div class="lsel"><span>Listen</span><button data-act="fav" class="${S.fav.includes(id)?'on':''}">♥ Favoriten</button>${S.lists.map(l=>`<button data-tl="${l.id}" class="${l.ids.includes(id)?'on':''}">${esc(l.n)}</button>`).join('')}<button data-act="newlist2" class="add">+ Liste</button></div>`}
 function deckRow(d){const ids=Object.keys(d.cards),t=ids.reduce((a,i)=>a+d.cards[i],0),h=ids.reduce((a,i)=>a+Math.min(d.cards[i],total(i)),0);
   return`<a class="row" href="#deck-${esc(d.id)}" style="text-decoration:none"><div style="width:52px">${ids[0]&&CAT.cards[ids[0]]?img(ids[0])+'</div>':'<div class="ci"></div>'}</div><div class="grow"><div class="nm">${esc(d.name)}</div><div class="sub">${h}/${t} Karten vorhanden</div></div><span>›</span></a>`}
 function vDecks(){return`<h2>MEINE DECKS <span class="n">${S.decks.length}</span></h2>
@@ -691,6 +704,7 @@ function openCard(id){
   <h2 style="margin-top:12px;font-size:19px">PREISENTWICKLUNG</h2>${priceBlock(id,L)}
   <div id="ctbox"></div>
   <div class="own">${ok?`<div class="o"><span>Anzahl auf ${LANG[L]}</span><button class="step" data-st="${L}" data-d="-1" aria-label="weniger">−</button><b>${cnt(id,L)}</b><button class="step" data-st="${L}" data-d="1" aria-label="mehr">+</button></div>`:`<div class="o"><span>Diese Karte gibt es nicht auf ${LANG[L]}.</span></div>`}</div>
+  ${listChips(id)}
   ${ok?zField(v,L):''}
   <div class="fields"><label class="f">Mein Wert (€)<input inputmode="decimal" id="vw" value="${esc(v.w||'')}" placeholder="z. B. 12,50"></label><label class="f">PSA 10 Wert (€)<input inputmode="decimal" id="vp" value="${esc(v.p||'')}" placeholder="z. B. 85"></label></div>
   <div class="links">
@@ -1084,6 +1098,8 @@ document.addEventListener('click',e=>{
   if(d.view){PREF.view=d.view;savePref();render();return}
   if(d.setsview){PREF.setsView=d.setsview;savePref();render();return}
   if(d.pmode){ui.pmode=d.pmode;const sid=$('#sheet').dataset.id;if(sid){const sc=$('#sheet>div').scrollTop;openCard(sid);$('#sheet>div').scrollTop=sc}return}
+  if(d.flist){ui.flist=d.flist;render();return}
+  if(d.tl){const l=S.lists.find(x=>x.id===d.tl),id=$('#sheet').dataset.id;if(l&&id){const k=l.ids.indexOf(id);k<0?l.ids.unshift(id):l.ids.splice(k,1);queueMeta();t.classList.toggle('on',k<0);toast(k<0?'Zu „'+l.n+'“ hinzugefügt':'Aus „'+l.n+'“ entfernt')}return}
   if(d.scanlang){PREF.scanLang=d.scanlang;savePref();render();return}
   if(d.scanmode){PREF.scanMode=d.scanmode;savePref();CUR=null;DOUBT=null;doubtN=0;const h=$('#hits');if(h)h.innerHTML='';render();return}
   if(d.setlang){PREF.lang=d.setlang;savePref();render();return}
@@ -1118,7 +1134,13 @@ document.addEventListener('click',e=>{
     case'filter':openFilter();break;
     
     case'hidedone':PREF.hideDone=!PREF.hideDone;savePref();render();break;
-    case'fav':{const i=S.fav.indexOf(sid);i<0?S.fav.unshift(sid):S.fav.splice(i,1);queueMeta();openCard(sid);break}
+    case'newlist':listForm('new');break;
+    case'newlist2':{const n=prompt('Name der neuen Liste');if(n&&n.trim()){const l={id:'l'+Date.now().toString(36),n:n.trim().slice(0,30),ids:[sid]};S.lists.push(l);queueMeta();const sc=$('#sheet>div').scrollTop;openCard(sid);$('#sheet>div').scrollTop=sc;toast('Liste „'+l.n+'“ angelegt')}break}
+    case'mklist':{const n=($('#lname')?.value||'').trim();if(!n){$('#lname')?.focus();break}const l={id:'l'+Date.now().toString(36),n:n.slice(0,30),ids:[]};S.lists.push(l);ui.flist=l.id;queueMeta();render();break}
+    case'rnlist':listForm('rn');break;
+    case'rnsave':{const l=S.lists.find(x=>x.id===ui.flist),n=($('#lname')?.value||'').trim();if(l&&n){l.n=n.slice(0,30);queueMeta()}render();break}
+    case'dellist':{const l=S.lists.find(x=>x.id===ui.flist);if(!l)break;if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Wirklich löschen?';t.style.color='#ff7a7a';break}S.lists=S.lists.filter(x=>x!==l);ui.flist='fav';queueMeta();render();toast('Liste „'+l.n+'“ gelöscht');break}
+    case'fav':{const i=S.fav.indexOf(sid);i<0?S.fav.unshift(sid):S.fav.splice(i,1);queueMeta();const sc=$('#sheet>div').scrollTop;openCard(sid);$('#sheet>div').scrollTop=sc;break}
     case'todeck':{const dk=S.decks.find(x=>x.id===$('#dsel').value);if(dk){dk.cards[sid]=(dk.cards[sid]||0)+1;queueMeta();toast('Zu „'+dk.name+'“ hinzugefügt')}break}
     case'deldeck':{if(t.dataset.sure){S.decks=S.decks.filter(x=>x.id!==d.id);queueMeta();location.hash='#decks'}else{t.dataset.sure=1;t.textContent='Wirklich löschen? Nochmal tippen'}break}
     case'csvexp':csvExport();break;
@@ -1173,7 +1195,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2308';
+const APPV='20261213-2318';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
