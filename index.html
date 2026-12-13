@@ -89,7 +89,7 @@ nav a.on{color:var(--acc)}
 </style>
 <nav><div class="wrap">
   <a href="#start" data-r="start"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Start</a>
-  <a href="#favoriten" data-r="favoriten"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Listen</a>
+  <a href="#favoriten" data-r="favoriten"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Favoriten</a>
   <a href="#scan" data-r="scan" class="scanbtn" aria-label="Scan"><span class="sb"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><rect x="9" y="7.5" width="6" height="9" rx="1.2"/></svg></span>Scan</a>
   <a href="#decks" data-r="decks"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="16" rx="2"/><path d="M3 7v12a2 2 0 0 0 2 2h10"/></svg>Decks</a>
   <a href="#profil" data-r="profil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profil</a>
@@ -611,7 +611,7 @@ function vFav(){const cur=ui.flist&&S.lists.find(l=>l.id===ui.flist)?ui.flist:'f
   const ids=(cur==='fav'?S.fav:lst.ids).filter(i=>CAT.cards[i]&&regOK(i));
   const tabs=`<button data-flist="fav" class="${cur==='fav'?'on':''}">♥ Favoriten<small>${S.fav.filter(i=>CAT.cards[i]&&regOK(i)).length}</small></button>`+S.lists.map(l=>`<button data-flist="${l.id}" class="${cur===l.id?'on':''}">${esc(l.n)}<small>${l.ids.filter(i=>CAT.cards[i]&&regOK(i)).length}</small></button>`).join('')+`<button data-act="newlist" class="add">+ Neue Liste</button>`;
   const own=ids.filter(i=>cnt(i)>0).length;
-  return`<h2>MEINE LISTEN</h2><div class="fchips ltabs">${tabs}</div><div id="lform"></div>
+  return`<h2>MEINE FAVORITEN</h2><div class="fchips ltabs">${tabs}</div><div id="lform"></div>
   ${lst?`<div class="ffoot" style="margin:2px 0 8px"><span>${ids.length} Karten · ${own} im Besitz</span><span><button data-act="rnlist">Umbenennen</button> · <button data-act="dellist">Löschen</button></span></div>`:`<div class="ffoot" style="margin:2px 0 8px"><span>${ids.length} Karten · ${own} im Besitz</span></div>`}
   ${ids.length?`<div class="grid">${ids.map(i=>cell(i,1)).join('')}</div>`:`<div class="empty">${lst?'Diese Liste ist noch leer. Öffne eine Karte und tippe unter „Listen“ auf den Namen der Liste.':'Noch keine Favoriten. Öffne eine Karte und tippe auf ♡.'}</div>`}`}
 function listForm(mode){const l=S.lists.find(x=>x.id===ui.flist);const el=$('#lform');if(!el)return;
@@ -1214,7 +1214,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2342';
+const APPV='20261213-2349';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
