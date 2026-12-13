@@ -413,7 +413,7 @@ function setCnt(id,l,n){
 function img(id,cls=''){
   const p=C(id)[13];if(!p)return`<div class="ci ${cls}">`;
   const [k,j]=p,n=Math.min(SPN,IMGN-k*SPN),rows=Math.ceil(n/SPC),r=Math.floor(j/SPC),c=j%SPC;
-  return`<div class="ci ${cls}" style="background-image:url(img/s${k}.jpg);background-size:${SPC*100}% ${rows*100}%;background-position:${c/(SPC-1)*100}% ${rows>1?r/(rows-1)*100:0}%">`;
+  return`<div class="ci ${cls}" style="background-image:url(img/s${k}.jpg${CAT.spv&&CAT.spv[k]?'?v='+CAT.spv[k]:''});background-size:${SPC*100}% ${rows*100}%;background-position:${c/(SPC-1)*100}% ${rows>1?r/(rows-1)*100:0}%">`;
 }
 const dots=col=>col.split('/').map(x=>`<i class="dot" style="background:${COL[x]||'#888'}"></i>`).join(' ');
 const vname=v=>({Reg:'Regular',Alt:'Alternate',SP:'SP'}[v]);
@@ -1172,7 +1172,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2300';
+const APPV='20261213-2305';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
@@ -1199,7 +1199,7 @@ function restShort(s,p){const r=p.t?rest(s):null;return r&&r.n&&r.sum?`<span cla
 // ---------- load ----------
 (async()=>{
   try{
-    const r=await fetch('catalog.json');CAT=await r.json();
+    const r=await fetch('catalog.json?v='+APPV);CAT=await r.json();
     try{const q=await fetch('prices.json');if(q.ok){PR=await q.json();for(const id in CAT.cards){const c=CAT.cards[id],e=PR.e[id];c[12]=e?e[0]:null;c[15]=e?e.slice(1):null;c[14]=PR.j[id]??null}
       CAT.priceDate=PR.updated.split('-').reverse().join('.');CAT.jpRate=PR.rate}}catch(e){}
     await loadCTJ();
