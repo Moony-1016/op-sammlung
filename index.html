@@ -563,7 +563,7 @@ function fbarHtml(s){const F=ui.filt,L=PREF.lang,base=rlist(s).filter(i=>regOK(i
   const n={all:base.length,have:base.filter(i=>cnt(i)>0).length,fav:base.filter(i=>S.fav.includes(i)).length};n.miss=n.all-n.have;
   const seg=[['all','Alle'],['have','Im Besitz'],['miss','Offen'],['fav','♥']].map(([k,l])=>`<button data-fk="st" data-fv="${k}" class="${F.st===k?'on':''}">${l}<small>${n[k]}</small></button>`).join('');
   const has=(f)=>base.some(f),chip=(k,v,lab)=>`<button data-fk="${k}" data-fv="${esc(v)}" class="${F[k].includes(v)?'on':''}">${lab}</button>`;
-  const chips=[...RORD.filter(r=>has(i=>C(i)[2]===r)).map(r=>chip('r',r,r)),
+  const chips=[...RORD.filter(r=>r!=='L'&&has(i=>C(i)[2]===r)).map(r=>chip('r',r,r)),
     ...['Alt','SP'].filter(v=>has(i=>C(i)[10]===v)).map(v=>chip('v',v,v==='Alt'?'Alt-Art':'SP-Version')),
     ...Object.keys(COL).filter(c=>has(i=>(C(i)[4]||'').includes(c))).map(c=>chip('c',c,`<i class="dot" style="background:${COL[c]}"></i>${CNAME[c]}`)),
     ...['Leader','Character','Event','Stage','DON!!'].filter(t=>has(i=>C(i)[3]===t)).map(t=>chip('t',t,t))].join('');
@@ -1172,7 +1172,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2255';
+const APPV='20261213-2300';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
