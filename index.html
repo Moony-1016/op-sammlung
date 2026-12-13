@@ -228,7 +228,9 @@ textarea{height:120px;padding:10px;font-size:13px}
 .search.in{margin-top:12px;height:50px;background:var(--deep);border:1.5px solid var(--line)}
 .cam{position:relative;margin-top:14px;border-radius:16px;overflow:hidden;background:#000}
 .cam video{display:block;width:100%;height:auto}
-.cam .frame{position:absolute;left:12%;width:76%;top:38%;height:24%;border:3px solid var(--acc);border-radius:12px;box-shadow:0 0 0 2000px #0008}
+.cam .frame{position:absolute;border:3px solid var(--acc);border-radius:14px;box-shadow:0 0 0 2000px #0009;transition:border-color .2s}
+.cam .frame.ok{border-color:#86dba0}
+.cam .nzone{position:absolute;left:45%;right:2%;top:85%;bottom:2%;border:2px dashed #fff9;border-radius:6px}
 .cam .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
 .scanst{margin-top:10px;font-weight:700;min-height:24px}
 .hits{display:grid;gap:10px;margin-top:12px}
@@ -558,7 +560,7 @@ function vLogin(){
 }
 function vScan(){const rm=PREF.scanMode==='remote';return`<div class="fopts" style="margin-top:12px"><button data-scanmode="local" class="${rm?'':'on'}">Hier abhaken</button><button data-scanmode="remote" class="${rm?'on':''}">Als Kamera fürs andere Gerät</button></div>
   ${rm?(uid?`<div class="quick">Kamera-Modus: Erkannte Karten werden an dein anderes Gerät geschickt. Öffne dort <b>Profil → Scan-Empfang</b>.</div>`:`<div class="quick">Für den Kamera-Modus musst du auf beiden Geräten angemeldet sein. <a href="#login" style="color:inherit;font-weight:800">Jetzt anmelden</a></div>`):''}
-  <div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div><div class="hint">Kartennummer unten rechts (z. B. OP05-119) in den Rahmen halten</div></div>
+  <div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame" id="frame"><div class="nzone"></div></div><div class="hint">Ganze Karte in den Rahmen halten</div></div>
   <div class="scanst" id="scanst">Kamera wird gestartet …</div>
   <div class="tools"><button class="btn line" data-act="camstop">Kamera stoppen</button><button class="btn line" data-act="camstart">Kamera starten</button></div>
   <label class="f" style="margin-top:14px">Oder Nummer eintippen<input id="manual" placeholder="z. B. OP05-119" autocomplete="off" autocapitalize="characters" style="display:block;width:100%;height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--deep);padding:0 12px;font-size:16px;margin-top:4px"></label>
@@ -569,7 +571,7 @@ function vRecv(){return`<h2>SCAN-EMPFANG</h2>${uid?`<div class="box">Dieses Ger�
   <div id="recv" class="hits"></div>`}
 let RECV=[];
 function renderRecv(){const el=$('#recv');if(!el)return;
-  el.innerHTML=RECV.length?RECV.map(r=>`<div class="box" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1">${esc(r.code)} <span style="color:var(--mute);font-weight:600;font-size:13px">${new Date(r.created_at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span></b><button class="btn line" data-act="recvdone" data-id="${r.id}">Erledigt</button></div><div class="hits">${hitsHtml(r.code)}</div></div>`).join(''):'<div class="empty">Noch keine Scans empfangen. Halte mit dem Handy eine Karte in den Rahmen.</div>'}
+  el.innerHTML=RECV.length?RECV.map(r=>`<div class="box" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1">${esc(CAT.cards[r.code]?C(r.code)[0]+(C(r.code)[10]!=='Reg'?' '+vname(C(r.code)[10]):''):r.code)} <span style="color:var(--mute);font-weight:600;font-size:13px">${new Date(r.created_at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span></b><button class="btn line" data-act="recvdone" data-id="${r.id}">Erledigt</button></div><div class="hits">${hitsHtml(r.code)}</div></div>`).join(''):'<div class="empty">Noch keine Scans empfangen. Halte mit dem Handy eine Karte in den Rahmen.</div>'}
 async function loadRecv(){if(!sb||!uid)return;const since=new Date(Date.now()-6*3600e3).toISOString();
   const {data}=await sb.from('scan_events').select('id,code,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(40);RECV=data||[];renderRecv()}
 let sentList=[];
@@ -833,39 +835,98 @@ const normCode=t=>{t=(t||'').toUpperCase().replace(/\s+/g,'').replace(/[–—_]
   const fix=x=>(x||'').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/S/g,'5').replace(/B/g,'8');
   return m[1]+(m[2]?fix(m[2]):'')+'-'+fix(m[3])};
 function showHits(code){const h=$('#hits');if(h)h.innerHTML=hitsHtml(code)}
-function hitsHtml(code){
-  const ids=Object.keys(CAT.cards).filter(i=>C(i)[0]===code),own=ids.filter(i=>regOK(i)),list=own.length?own:ids;
+function hitsHtml(code,alts){
+  let pref=null;if(CAT.cards[code]){pref=code;code=C(code)[0]}
+  let ids=Object.keys(CAT.cards).filter(i=>C(i)[0]===code),own=ids.filter(i=>regOK(i)),list=own.length?own:ids;
+  if(pref)list=[pref,...list.filter(i=>i!==pref)];
+  const altH=(alts||[]).filter(i=>C(i)[0]!==code).slice(0,3);
   return list.length?`<div style="font-weight:800">${code} · ${esc(C(list[0])[1])}</div>`+list.map(i=>{const c=C(i),n=cnt(i),b=bestVal(i);
-    return`<div class="li"><button data-card="${i}" style="width:64px;flex:none">${img(i,n?'':'miss')}</div></button><div class="grow"><div class="nm" style="font-size:15px">${vname(c[10])} · ${c[2]}</div><div class="sub" style="font-size:12px;color:var(--mute)">${esc((CAT.sets.find(st=>st.p.includes(i))||{n:''}).n)}</div><div class="chips"><span class="chip">${n} vorhanden</span>${b?`<span class="chip">${fmtE(b.x)}</span>`:''}</div></div><button class="btn on" data-act="add1" data-id="${i}">+1</button></div>`}).join('')+'<div class="note">Tippe auf „+1“ bei der passenden Version. Danach einfach die nächste Karte scannen.</div>':'<div class="empty">Nummer nicht gefunden.</div>';
+    return`<div class="li" ${i===pref?'style="border-left-color:#86dba0"':''}><button data-card="${i}" style="width:64px;flex:none">${img(i,n?'':'miss')}</div></button><div class="grow"><div class="nm" style="font-size:15px">${i===pref?'✓ ':''}${vname(c[10])} · ${c[2]}</div><div class="sub" style="font-size:12px;color:var(--mute)">${esc((CAT.sets.find(st=>st.p.includes(i))||{n:''}).n)}</div><div class="chips"><span class="chip">${n} vorhanden</span>${b?`<span class="chip">${fmtE(b.x)}</span>`:''}</div></div><button class="btn on" data-act="add1" data-id="${i}">+1</button></div>`}).join('')+(altH.length?'<div class="note" style="margin-top:4px">Nicht dabei? Ähnliche Karten:</div>'+altH.map(i=>{const c=C(i);return`<div class="li"><button data-card="${i}" style="width:48px;flex:none">${img(i)}</div></button><div class="grow"><div class="nm" style="font-size:14px">${c[0]} · ${esc(c[1])}</div><div class="sub" style="font-size:12px;color:var(--mute)">${vname(c[10])} · ${c[2]}</div></div><button class="btn line" data-act="add1" data-id="${i}">+1</button></div>`}).join(''):'')+'<div class="note">Tippe auf „+1“ bei der passenden Version. Danach einfach die nächste Karte scannen.</div>':'<div class="empty">Nummer nicht gefunden.</div>';
 }
 async function camStart(){
   const st=$('#scanst');if(!st||stream)return;
   if(!navigator.mediaDevices?.getUserMedia){st.textContent='Dieses Gerät erlaubt hier keinen Kamerazugriff. Tippe die Nummer unten ein.';return}
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1440},height:{ideal:1920}},audio:false})}
   catch(e){st.textContent='Kein Kamerazugriff. Bitte in den Einstellungen erlauben oder die Nummer eintippen.';return}
   const v=$('#vid');if(!v){camStop();return}v.srcObject=stream;await v.play().catch(()=>{});
   if(!worker){st.textContent='Texterkennung wird geladen (nur beim ersten Mal) …';
-    try{worker=await Tesseract.createWorker('eng',1);await worker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-',tessedit_pageseg_mode:'7'})}
-    catch(e){st.textContent='Texterkennung konnte nicht geladen werden. Tippe die Nummer unten ein.';return}}
-  st.textContent='Suche Kartennummer …';scanning=true;loop();
+    try{worker=await Tesseract.createWorker('eng',1);await worker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-',tessedit_pageseg_mode:'11'})}catch(e){worker=null}
+    try{await loadDesc()}
+    catch(e){st.textContent='Bilddaten konnten nicht geladen werden. Tippe die Nummer unten ein.';return}}
+  placeFrame();st.textContent='Halte die ganze Karte in den Rahmen …';scanning=true;loop();
 }
 function camStop(){scanning=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
-const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+// Erkennung: Bildvergleich der ganzen Karte (desc.bin, siehe tools/build_desc.py) + Kartennummer unten rechts per OCR
+let DESC=null,DIDS=null,DNORM=null,DDIM=264,DIDX=null;
+async function loadDesc(){
+  if(DESC)return;
+  const [m,b]=await Promise.all([fetch('desc.json?v='+APPV).then(r=>r.json()),fetch('desc.bin?v='+APPV).then(r=>r.arrayBuffer())]);
+  DIDS=m.ids;DDIM=m.dim;DESC=new Int8Array(b);DNORM=new Float32Array(DIDS.length);DIDX={};
+  for(let i=0;i<DIDS.length;i++){let s=0;for(let k=i*DDIM,e=k+DDIM;k<e;k++)s+=DESC[k]*DESC[k];DNORM[i]=Math.sqrt(s)||1;DIDX[DIDS[i]]=i}
+}
+const dcv=document.createElement('canvas');dcv.width=88;dcv.height=121;const dcx=dcv.getContext('2d',{willReadFrequently:true});
+const lin=u=>u>0.04045?Math.pow((u+0.055)/1.055,2.4):u/12.92,lf=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;
+function descOf(src,sx,sy,sw,sh){
+  dcx.imageSmoothingEnabled=true;dcx.imageSmoothingQuality='high';dcx.fillStyle='#000';dcx.fillRect(0,0,88,121);
+  dcx.drawImage(src,sx,sy,sw,sh,0,0,88,121);const d=dcx.getImageData(0,0,88,121).data;
+  const v=new Float32Array(264);let p=0;
+  for(let gy=0;gy<11;gy++)for(let gx=0;gx<8;gx++){let r=0,g=0,b=0;
+    for(let y=gy*11;y<gy*11+11;y++)for(let x=gx*11;x<gx*11+11;x++){const o=(y*88+x)*4;r+=d[o];g+=d[o+1];b+=d[o+2]}
+    const R=lin(r/121/255),G=lin(g/121/255),B=lin(b/121/255);
+    const X=lf((0.4124*R+0.3576*G+0.1805*B)/0.95047),Y=lf(0.2126*R+0.7152*G+0.0722*B),Z=lf((0.0193*R+0.1192*G+0.9505*B)/1.08883);
+    v[p++]=116*Y-16;v[p++]=500*(X-Y);v[p++]=200*(Y-Z)}
+  for(let c=0;c<3;c++){let m=0,q=0;for(let k=c;k<264;k+=3)m+=v[k];m/=88;for(let k=c;k<264;k+=3)q+=(v[k]-m)**2;const sd=Math.sqrt(q/88)+1e-3;for(let k=c;k<264;k+=3)v[k]=(v[k]-m)/sd}
+  let n=0;for(let k=0;k<264;k++)n+=v[k]*v[k];n=Math.sqrt(n)||1;for(let k=0;k<264;k++)v[k]/=n;return v;
+}
+const simAt=(i,q)=>{let s=0;const o=i*DDIM;for(let k=0;k<DDIM;k++)s+=DESC[o+k]*q[k];return s/DNORM[i]};
+function cardFrame(W,H){let fh=H*.86,fw=fh*220/307;if(fw>W*.9){fw=W*.9;fh=fw*307/220}return{x:(W-fw)/2,y:(H-fh)/2,w:fw,h:fh}}
+function placeFrame(){const v=$('#vid'),f=$('#frame');if(!v||!f||!v.videoWidth)return setTimeout(placeFrame,200);
+  const r=cardFrame(v.videoWidth,v.videoHeight);Object.assign(f.style,{left:r.x/v.videoWidth*100+'%',top:r.y/v.videoHeight*100+'%',width:r.w/v.videoWidth*100+'%',height:r.h/v.videoHeight*100+'%'})}
+const lev=(a,b)=>{const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]};
+const ocv=document.createElement('canvas'),ocx=ocv.getContext('2d',{willReadFrequently:true});let ocrBusy=false,ocrToks=[],ocrInv=false;
+function ocrRun(src,r){
+  if(!worker||ocrBusy)return;ocrBusy=true;
+  const sx=r.x+r.w*.45,sy=r.y+r.h*.8,sw=r.w*.54,sh=r.h*.19,k=Math.min(3,1100/sw);
+  ocv.width=sw*k;ocv.height=sh*k;ocx.filter=`grayscale(1) contrast(1.9)${ocrInv?' invert(1)':''}`;ocrInv=!ocrInv;
+  ocx.drawImage(src,sx,sy,sw,sh,0,0,ocv.width,ocv.height);
+  worker.recognize(ocv).then(res=>{const t=(res.data.text||'').toUpperCase().replace(/\s+/g,'');
+    const toks=t.match(/[A-Z0-9]{2,5}-?[A-Z0-9OIL]{3}/g)||[];if(toks.length)ocrToks=toks.map(x=>({t:x,n:normCode(x),at:Date.now()}))}).catch(()=>{}).finally(()=>{ocrBusy=false});
+}
+function scanTick(src,W,H){
+  const r=cardFrame(W,H),q0=descOf(src,r.x,r.y,r.w,r.h);
+  const N=DIDS.length,sc=new Float32Array(N);for(let i=0;i<N;i++)sc[i]=simAt(i,q0);
+  let top=[...Array(N).keys()].filter(i=>CAT.cards[DIDS[i]]).sort((a,b)=>sc[b]-sc[a]).slice(0,60);
+  const toks=ocrToks.filter(t=>Date.now()-t.at<2500);
+  const exact=new Set(toks.map(t=>t.n).filter(n=>n&&NOS.has(n)));
+  if(exact.size)for(const id of DIDS)if(exact.has(C(id)[0])&&!top.includes(DIDX[id]))top.push(DIDX[id]);
+  const qs=[];for(const s of [.9,1,1.1])for(const dx of [-.06,0,.06])for(const dy of [-.04,0,.04])if(!(s===1&&!dx&&!dy)){const w=r.w*s,h=r.h*s;qs.push(descOf(src,r.x+r.w/2+dx*r.w-w/2,r.y+r.h/2+dy*r.h-h/2,w,h))}
+  const res=top.map(i=>{let b=sc[i];for(const q of qs){const v=simAt(i,q);if(v>b)b=v}
+    const no=C(DIDS[i])[0];let bonus=0;
+    if(exact.has(no))bonus=.15;else for(const t of toks){const dd=lev(t.t.replace('-',''),no.replace('-',''));if(dd<=1){bonus=Math.max(bonus,.08)}else if(dd===2)bonus=Math.max(bonus,.04)}
+    return{id:DIDS[i],img:b,score:b+bonus}}).sort((a,b)=>b.score-a.score);
+  return res;
+}
+let lastBest='',bestRuns=0,shown='';
 async function loop(){
   while(scanning){
-    const v=$('#vid');if(!v||!v.videoWidth){await new Promise(r=>setTimeout(r,300));continue}
-    const W=v.videoWidth,H=v.videoHeight,sx=W*.12,sy=H*.38,sw=W*.76,sh=H*.24,k=Math.min(2,1400/sw);
-    cv.width=sw*k;cv.height=sh*k;cx.filter='grayscale(1) contrast(1.8)';cx.drawImage(v,sx,sy,sw,sh,0,0,cv.width,cv.height);
-    let code='';try{const r=await worker.recognize(cv);code=normCode(r.data.text)}catch(e){}
+    const v=$('#vid');if(!v||!v.videoWidth||!DESC){await new Promise(r=>setTimeout(r,300));continue}
+    const W=v.videoWidth,H=v.videoHeight;
+    ocrRun(v,cardFrame(W,H));
+    let res=[];try{res=scanTick(v,W,H)}catch(e){}
     if(!scanning)break;
-    if(code&&NOS.has(code)){miss=0;same=code===lastCode?same+1:1;lastCode=code;
-      if(same>=2&&code!==scanCode){scanCode=code;navigator.vibrate?.(60);
-        if(PREF.scanMode==='remote'){$('#scanst').textContent='Gesendet: '+code+' – nächste Karte';sendScan(code);$('#hits').innerHTML=''}
-        else{$('#scanst').textContent='Gefunden: '+code;showHits(code)}}}
-    else if(++miss>=3){scanCode='';lastCode='';same=0;if(PREF.scanMode==='remote')$('#scanst').textContent='Suche Kartennummer …'}
-    await new Promise(r=>setTimeout(r,150));
+    const b=res[0],gap=b&&res[1]?b.score-res[1].score:1,st=$('#scanst'),fr=$('#frame');
+    const sure=b&&((b.score>=.5&&gap>=.06)||(b.score>=.7&&gap>=.03)),weak=b&&b.score>=.55&&gap>=.03;
+    if(sure||weak){bestRuns=b.id===lastBest?bestRuns+1:1;lastBest=b.id}else{bestRuns=0;lastBest=''}
+    if(fr)fr.classList.toggle('ok',!!sure);
+    if(((sure&&bestRuns>=2)||(weak&&bestRuns>=4))&&b.id!==shown){shown=b.id;navigator.vibrate?.(60);const c=C(b.id);
+      if(PREF.scanMode==='remote'){st.textContent='Gesendet: '+c[0]+' '+vname(c[10])+' – nächste Karte';sendScan(b.id);$('#hits').innerHTML=''}
+      else{st.textContent='Erkannt: '+c[0]+' · '+c[1];$('#hits').innerHTML=hitsHtml(b.id,res.slice(1,8).map(x=>x.id))}}
+    else if(!sure&&!shown&&st)st.textContent='Halte die ganze Karte in den Rahmen …';
+    if(!b||b.score<.4){shown=''}
+    await new Promise(r=>setTimeout(r,250));
   }
 }
+window.__scanTick=(src,W,H)=>scanTick(src,W,H);window.__loadDesc=loadDesc;window.__ocrRun=ocrRun;
 
 // ---------- router ----------
 function render(){
@@ -921,7 +982,7 @@ document.addEventListener('click',e=>{
     case'logout':sb&&sb.auth.signOut();break;
     case'camstop':camStop();$('#scanst').textContent='Kamera gestoppt.';break;
     case'camstart':camStart();break;
-    case'add1':{const id=d.id;setCnt(id,PREF.lang,cnt(id)+1);toast(C(id)[1]+' +1 ('+LANG[PREF.lang]+')');if(location.hash==='#empfang')renderRecv();else showHits(scanCode);break}
+    case'add1':{const id=d.id;setCnt(id,PREF.lang,cnt(id)+1);toast(C(id)[1]+' +1 ('+LANG[PREF.lang]+')');if(location.hash==='#empfang')renderRecv();else{const h=$('#hits');if(h&&shown)h.innerHTML=hitsHtml(shown);else showHits(scanCode)}break}
     case'recvdone':{const id=+d.id;RECV=RECV.filter(r=>r.id!==id);renderRecv();sb&&sb.from('scan_events').delete().eq('id',id).then(()=>{});break}
     case'sendmanual':{sendScan(d.code);$('#manual').value='';$('#hits').innerHTML='';break}
     case'reset':ui.filt={st:'all',v:[],r:[],c:[],t:[]};ui.sort='no';openFilter();break;
@@ -978,7 +1039,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2048';
+const APPV='20261213-2131';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
