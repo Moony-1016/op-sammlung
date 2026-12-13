@@ -243,7 +243,11 @@ textarea{height:120px;padding:10px;font-size:13px}
 .scurh b{display:block;font-size:17px}.scurh span{display:block;font-size:13px;color:var(--mute)}.scurh em{display:block;font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}
 .sub2{font-size:12px;font-weight:800;color:var(--mute);margin:10px 0 2px;text-transform:uppercase;letter-spacing:.05em}
 .slogh{display:flex;align-items:center;justify-content:space-between;margin-top:18px}.slogh h3{margin:0}.slogh .btn{height:36px;padding:0 12px;font-size:13px}
-.slg{display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px;align-items:center}.slg>img{width:34px;border-radius:4px}
+.slg{display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px;align-items:center}
+.slg.st{grid-template-columns:34px minmax(0,1fr) 34px}.slg.undone{opacity:.45}
+.sundo{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);color:var(--mute);font-size:17px;font-weight:800}
+.sund{font-size:10px;color:var(--mute);text-align:center;line-height:1.1}
+.slogs{font-size:13px;color:var(--mute);margin-top:2px}.okc{color:#86dba0;font-weight:800}.slg>img{width:34px;border-radius:4px}
 .hits{display:grid;gap:10px;margin-top:12px}
 .login{max-width:420px;margin:30px auto 0}
 .login input{display:block;width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--deep);padding:0 14px;font-size:16px;margin-top:6px}
@@ -361,7 +365,7 @@ function listen(){
     if(metaDirty||!p.new)return;S.fav=p.new.fav||[];S.decks=p.new.decks||[];S.val=p.new.val||{};cache();softRender();
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'scan_events',filter:'user_id=eq.'+uid},p=>{
     const r=p.new;if(!r||RECV.some(x=>x.id===r.id))return;RECV.unshift(r);
-    if(location.hash==='#empfang'){navigator.vibrate?.(60);renderRecv()}else if(PREF.scanMode!=='remote'||location.hash!=='#scan')toast('Neuer Scan: '+r.code+' – unter Profil → Scan-Empfang');
+    if(location.hash==='#empfang'){navigator.vibrate?.(60);renderRecv()}
   }).subscribe();
   addEventListener('focus',()=>loadCloud().catch(()=>{}));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCloud().catch(()=>{})});
@@ -578,14 +582,15 @@ function vLogin(){
   <div class="note">Beim ersten Mal tippst du auf „Neues Konto anlegen“. Du bekommst eine E-Mail von Supabase – tippe auf den Link darin, danach kannst du dich hier anmelden.</div>
   <div class="tools"><button class="btn line" type="button" data-act="skiplogin">Ohne Anmeldung nutzen</button></div></form>`;
 }
-function vScan(){const rm=PREF.scanMode==='remote';return`<div class="fopts" style="margin-top:12px"><button data-scanmode="local" class="${rm?'':'on'}">Hier abhaken</button><button data-scanmode="remote" class="${rm?'on':''}">Als Kamera fürs andere Gerät</button></div>
-  ${rm?(uid?`<div class="quick">Kamera-Modus: Erkannte Karten werden an dein anderes Gerät geschickt. Öffne dort <b>Profil → Scan-Empfang</b>.</div>`:`<div class="quick">Für den Kamera-Modus musst du auf beiden Geräten angemeldet sein. <a href="#login" style="color:inherit;font-weight:800">Jetzt anmelden</a></div>`):''}
+const stackMode=()=>PREF.scanMode==='stack';
+function vScan(){const sm=stackMode();return`<div class="fopts" style="margin-top:12px"><button data-scanmode="single" class="${sm?'':'on'}">Einzeln prüfen</button><button data-scanmode="stack" class="${sm?'on':''}">Stapel-Scan</button></div>
+  <div class="quick">${sm?`<b>Stapel-Scan:</b> Jede erkannte Karte wird sofort mit +1 auf <b>${LANG[PREF.lang]}</b> eingetragen. Einfach Karte für Karte vor die Kamera halten. Für ein weiteres Exemplar derselben Karte die Karte kurz aus dem Rahmen nehmen. Fehler unten mit ↶ zurücknehmen.`:`<b>Einzeln prüfen:</b> Die erkannte Karte erscheint unten – mit + trägst du sie selbst ein.`}</div>
   <div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame" id="frame"><div class="nzone"></div></div><div class="hint">Ganze Karte in den Rahmen halten</div></div>
   <div class="scanst" id="scanst">Kamera wird gestartet …</div>
-  <div class="tools"><button class="btn line" data-act="camstop">Kamera stoppen</button><button class="btn line" data-act="camstart">Kamera starten</button></div>
+  <div id="hits">${sm?'':curHtml()}</div>
+  <div id="slog">${slogHtml()}</div>
   <label class="f" style="margin-top:14px">Oder Nummer eintippen<input id="manual" placeholder="z. B. OP05-119" autocomplete="off" autocapitalize="characters" style="display:block;width:100%;height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--deep);padding:0 12px;font-size:16px;margin-top:4px"></label>
-  <div id="hits">${rm?'':curHtml()}</div>
-  ${rm?'<div class="hits" id="sent"></div>':`<div id="slog">${slogHtml()}</div>`}
+  <div id="mhits"></div>
   <div class="note">Die Erkennung läuft direkt auf deinem Gerät. Gezählt wird für <b>${LANG[PREF.lang]}</b> – die Sprache stellst du oben um.</div>`}
 function vRecv(){return`<h2>SCAN-EMPFANG</h2>${uid?`<div class="box">Dieses Gerät empfängt jetzt die Scans von deinem Handy. Stell das Handy unter <b>Scan → „Als Kamera fürs andere Gerät“</b>. Gezählt wird hier für <b>${LANG[PREF.lang]}</b>.</div>`:`<div class="box">Bitte zuerst <a href="#login" style="color:var(--acc)">anmelden</a> – auf beiden Geräten mit demselben Konto.</div>`}
   <div id="recv" class="hits"></div>`}
@@ -601,7 +606,7 @@ async function sendScan(code){
   sentList[0].ok=!error;drawSent();if(error&&$('#scanst'))$('#scanst').textContent=uid?'Senden fehlgeschlagen – Verbindung prüfen':'Nicht gesendet – bitte zuerst anmelden';
 }
 function drawSent(){const el=$('#sent');if(!el)return;el.innerHTML=sentList.slice(0,12).map(x=>`<div class="li" style="padding:10px 14px"><div class="grow"><div class="nm" style="font-size:16px">${esc(x.code)} · ${esc((Object.values(CAT.cards).find(c=>c[0]===x.code)||[,''])[1])}</div><div class="sub" style="font-size:12px;color:var(--mute)">${x.t.toLocaleTimeString('de-DE')}</div></div><b style="color:${x.ok===false?'#ff8f8f':'#86dba0'}">${x.ok===null?'…':x.ok?'gesendet ✓':'Fehler'}</b></div>`).join('')}
-function vProfil(){return`<h2>KONTO</h2><div class="box">${uid?`<div>Angemeldet – deine Sammlung ist auf allen Geräten synchron.</div><div class="tools"><a class="btn on" href="#empfang">📲 Scan-Empfang öffnen</a><button class="btn line" data-act="logout">Abmelden</button></div><div class="note">Scan-Empfang: Mit dem Handy scannen, die Karte erscheint hier auf diesem Gerät.</div>`:`<div>Nicht angemeldet – deine Sammlung liegt nur auf diesem Gerät.</div><div class="tools"><a class="btn on" href="#login">Anmelden</a></div>`}</div>
+function vProfil(){return`<h2>KONTO</h2><div class="box">${uid?`<div>Angemeldet – deine Sammlung ist auf allen Geräten synchron.</div><div class="tools"><button class="btn line" data-act="logout">Abmelden</button></div><div class="note">Scan-Empfang: Mit dem Handy scannen, die Karte erscheint hier auf diesem Gerät.</div>`:`<div>Nicht angemeldet – deine Sammlung liegt nur auf diesem Gerät.</div><div class="tools"><a class="btn on" href="#login">Anmelden</a></div>`}</div>
   <h2>SPRACHE & ANSICHT</h2><div class="box">
   <div class="fopts">${['e','j','c'].map(l=>`<button data-setlang="${l}" class="${PREF.lang===l?'on':''}">${LANG[l]}</button>`).join('')}</div>
   <label class="f">Ansicht in einem Set</label><div style="margin:6px 0 12px">${seg('data-view',PREF.view,[['album','Album'],['list','Liste'],['grid','Raster']])}</div>
@@ -872,7 +877,7 @@ async function camStart(){
 async function camStart2(st){
   if(!navigator.mediaDevices?.getUserMedia){st.textContent='Dieses Gerät erlaubt hier keinen Kamerazugriff. Tippe die Nummer unten ein.';return}
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1440},height:{ideal:1920}},audio:false})}
-  catch(e){st.innerHTML='Kein Kamerazugriff. Tippe auf „Kamera starten“ oder erlaube die Kamera in den Einstellungen.';return}
+  catch(e){st.innerHTML='Kein Kamerazugriff. Bitte die Kamera in den Einstellungen erlauben. <button class="btn line" data-act="camstart" style="margin-top:8px">Erneut versuchen</button>';return}
   if(location.hash!=='#scan'){camStop();return}
   const v=$('#vid');if(!v){camStop();return}v.srcObject=stream;await v.play().catch(()=>{});
   if(!worker){st.textContent='Texterkennung wird geladen (nur beim ersten Mal) …';
@@ -933,7 +938,7 @@ function scanTick(src,W,H){
     return{id:DIDS[i],img:b,score:b+bonus}}).sort((a,b)=>b.score-a.score);
   return res;
 }
-let lastBest='',bestRuns=0,shown='',CUR=null,SLOG=[];
+let lastBest='',bestRuns=0,shown='',absent=0,CUR=null,SLOG=[];
 try{SLOG=JSON.parse(sessionStorage.getItem('slog')||'[]')}catch(e){}
 function saveSlog(){try{sessionStorage.setItem('slog',JSON.stringify(SLOG))}catch(e){try{sessionStorage.setItem('slog',JSON.stringify(SLOG.slice(0,15)))}catch(_){}}}
 const scv=document.createElement('canvas');
@@ -943,7 +948,8 @@ function curHtml(){if(!CUR||!CAT.cards[CUR.id])return'';const c=C(CUR.id),no=c[0
   return`<div class="scur"><div class="scurh"><img src="${CUR.snap}" alt="Foto"><div><small>Erkannt</small><b>${c[0]} · ${esc(c[1])}</b><span>${vname(c[10])} · ${c[2]} · ${esc((CAT.sets.find(st=>st.p.includes(CUR.id))||{n:''}).n)}</span><em>Tippe auf die Karte für alle Infos, auf + zum Hinzufügen.</em></div></div>
   <div class="lglist">${lrow(CUR.id)}</div>${vers.length?`<div class="sub2">Andere Versionen dieser Nummer</div><div class="lglist">${vers.map(lrow).join('')}</div>`:''}${alts.length?`<div class="sub2">Nicht dabei? Ähnliche Karten</div><div class="lglist">${alts.map(lrow).join('')}</div>`:''}</div>`}
 function slogHtml(){const l=SLOG.filter(x=>CAT.cards[x.id]);if(!l.length)return'';
-  return`<div class="slogh"><h3>Gescannt <span class="n">${l.length}</span></h3><button class="btn line" data-act="slogclear">Liste leeren</button></div><div class="lglist">${l.map(x=>`<div class="slg"><img src="${x.snap}" alt="">${lrow(x.id)}</div>`).join('')}</div>`}
+  const added=l.filter(x=>x.add&&!x.undo).length;
+  return`<div class="slogh"><h3>Gescannt <span class="n">${l.length}</span></h3><button class="btn line" data-act="slogclear">Liste leeren</button></div>${added?`<div class="slogs">${added} Karten per Stapel-Scan eingetragen</div>`:''}<div class="lglist">${l.map(x=>`<div class="slg ${x.add?'st':''} ${x.undo?'undone':''}"><img src="${x.snap||''}" alt="">${lrow(x.id)}${x.add?(x.undo?'<span class="sund">zurück&shy;genommen</span>':`<button class="sundo" data-act="slogundo" data-t="${x.t}" aria-label="+1 zurücknehmen">↶</button>`):''}</div>`).join('')}</div>`}
 function drawScan(){const h=$('#hits'),g=$('#slog');if(h)h.innerHTML=curHtml();if(g)g.innerHTML=slogHtml()}
 async function loop(){
   while(scanning){
@@ -957,13 +963,14 @@ async function loop(){
     if(sure||weak){bestRuns=b.id===lastBest?bestRuns+1:1;lastBest=b.id}else{bestRuns=0;lastBest=''}
     if(fr)fr.classList.toggle('ok',!!sure);
     if(((sure&&bestRuns>=2)||(weak&&bestRuns>=4))&&b.id!==shown){shown=b.id;navigator.vibrate?.(60);const c=C(b.id);
-      if(PREF.scanMode==='remote'){st.textContent='Gesendet: '+c[0]+' '+vname(c[10])+' – nächste Karte';sendScan(b.id);$('#hits').innerHTML=''}
-      else{st.textContent='Erkannt: '+c[0]+' · '+c[1];const snap=snapOf(v,cardFrame(W,H));
-        CUR={id:b.id,alts:res.slice(1,8).map(x=>x.id),snap};SLOG.unshift({id:b.id,snap,t:Date.now()});SLOG=SLOG.slice(0,60);saveSlog();
+      {const snap=snapOf(v,cardFrame(W,H)),ent={id:b.id,snap,t:Date.now()};
+        if(stackMode()){const L=PREF.lang;setCnt(b.id,L,cnt(b.id,L)+1);ent.add=L;st.innerHTML=`<span class="okc">✓ +1</span> ${c[0]} · ${esc(c[1])}${c[10]!=='Reg'?' ('+vname(c[10])+')':''} – jetzt ${cnt(b.id,L)}×`;navigator.vibrate?.([40,60,40])}
+        else{st.textContent='Erkannt: '+c[0]+' · '+c[1];CUR={id:b.id,alts:res.slice(1,8).map(x=>x.id),snap}}
+        SLOG.unshift(ent);SLOG=SLOG.slice(0,100);saveSlog();
         const cam=$('#cam');if(cam){cam.classList.remove('flash');void cam.offsetWidth;cam.classList.add('flash')}
         drawScan()}}
-    else if(!sure&&!shown&&st)st.textContent='Halte die ganze Karte in den Rahmen …';
-    if(!b||b.score<.4){shown=''}
+    else if(!sure&&!shown&&st&&!stackMode())st.textContent='Halte die ganze Karte in den Rahmen …';
+    if(shown&&(!b||b.id!==shown||b.score<.45)){if(++absent>=3){shown='';absent=0}}else absent=0;
     await new Promise(r=>setTimeout(r,250));
   }
 }
@@ -996,7 +1003,7 @@ document.addEventListener('click',e=>{
     if(!regOK(id,L)){toast('Diese Karte gibt es nicht auf '+LANG[L]);return}
     setCnt(id,L,cnt(id,L)+1);const b=pls.closest('button');if(b){b.outerHTML=b.classList.contains('gcell')?cell(id):slotHtml(id)}toast(C(id)[0]+' · '+LANG[L]+': '+cnt(id,L)+'×');return}
   const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;const sid=$('#sheet').dataset.id;
-  if(d.add){const id=d.add,L=PREF.lang;setCnt(id,L,cnt(id,L)+1);const row=t.closest('.lg');if(location.hash==='#scan')drawScan();else if(row)row.outerHTML=lrow(id);toast(C(id)[0]+' · '+LANG[L]+': '+cnt(id,L)+'×');return}
+  if(d.add){const id=d.add,L=PREF.lang;setCnt(id,L,cnt(id,L)+1);const row=t.closest('.lg');if(location.hash==='#scan'){drawScan();const m=$('#mhits');if(m&&row&&m.contains(row))row.outerHTML=lrow(id)}else if(row)row.outerHTML=lrow(id);toast(C(id)[0]+' · '+LANG[L]+': '+cnt(id,L)+'×');return}
   if(d.lsort){ui.sort=d.lsort;render();return}
   if(t.id==='back'){location.hash=d.to;return}
   if(d.jump){e.preventDefault();document.getElementById(d.jump)?.scrollIntoView({behavior:'smooth'});return}
@@ -1005,7 +1012,7 @@ document.addEventListener('click',e=>{
   if(d.view){PREF.view=d.view;savePref();render();return}
   if(d.setsview){PREF.setsView=d.setsview;savePref();render();return}
   if(d.pmode){ui.pmode=d.pmode;const sid=$('#sheet').dataset.id;if(sid){const sc=$('#sheet>div').scrollTop;openCard(sid);$('#sheet>div').scrollTop=sc}return}
-  if(d.scanmode){PREF.scanMode=d.scanmode;savePref();camStop();render();return}
+  if(d.scanmode){PREF.scanMode=d.scanmode;savePref();CUR=null;const h=$('#hits');if(h)h.innerHTML='';render();return}
   if(d.setlang){PREF.lang=d.setlang;savePref();render();return}
   if(d.card&&!t.closest('#sheet')){
     openCard(d.card);return}
@@ -1024,6 +1031,7 @@ document.addEventListener('click',e=>{
     case'camstop':camStop();$('#scanst').textContent='Kamera gestoppt.';break;
     case'camstart':camStart();break;
     case'slogclear':SLOG=[];saveSlog();drawScan();break;
+    case'slogundo':{const x=SLOG.find(e=>String(e.t)===d.t);if(x&&x.add&&!x.undo){setCnt(x.id,x.add,Math.max(0,cnt(x.id,x.add)-1));x.undo=1;saveSlog();drawScan();toast(C(x.id)[0]+' −1 ('+LANG[x.add]+')')}break}
     case'add1':{const id=d.id;setCnt(id,PREF.lang,cnt(id)+1);toast(C(id)[1]+' +1 ('+LANG[PREF.lang]+')');if(location.hash==='#empfang')renderRecv();else{const h=$('#hits');if(h&&shown)h.innerHTML=hitsHtml(shown);else showHits(scanCode)}break}
     case'recvdone':{const id=+d.id;RECV=RECV.filter(r=>r.id!==id);renderRecv();sb&&sb.from('scan_events').delete().eq('id',id).then(()=>{});break}
     case'sendmanual':{sendScan(d.code);$('#manual').value='';$('#hits').innerHTML='';break}
@@ -1051,7 +1059,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='q'){ui.q=e.target.value;$('#res').innerHTML=results();return}
-  if(e.target.id==='manual'){const c=normCode(e.target.value);if(c&&NOS.has(c)){if(PREF.scanMode==='remote'){$('#hits').innerHTML=`<button class="btn on" data-act="sendmanual" data-code="${c}">${c} ans andere Gerät senden</button>`}else{scanCode=c;showHits(c)}}else $('#hits').innerHTML='';return}
+  if(e.target.id==='manual'){const c=normCode(e.target.value);if(c&&NOS.has(c)){const ids=Object.keys(CAT.cards).filter(i=>C(i)[0]===c);$('#mhits').innerHTML=`<div class="scur"><div class="sub2" style="margin-top:0">${c} · ${esc(C(ids[0])[1])}</div><div class="lglist">${ids.map(lrow).join('')}</div></div>`}else $('#mhits').innerHTML='';return}
   if(e.target.id==='sq'){ui.sq=e.target.value;$('#slist').innerHTML=setRows();return}
   if(e.target.id==='cq'){ui.cq=e.target.value;const st=CAT.sets.find(x=>'#set-'+x.c===location.hash);if(st)$('#cards').innerHTML=cardsHtml(filtered(st));return}
   if(e.target.id==='vz'||e.target.id==='vg'){const id=$('#sheet').dataset.id,L=PREF.lang;const v={...(S.val[id]||{})};const z={...(v.z||{})};
@@ -1085,7 +1093,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2207';
+const APPV='20261213-2219';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
