@@ -590,7 +590,7 @@ function openCard(id){
   <div class="stats"><div><b>Kosten</b>${c[5]??'–'}</div><div><b>Power</b>${c[6]??'–'}</div><div><b>Counter</b>${c[7]??'–'}</div></div>
   <div class="note">${esc(c[8]?c[8]+' · ':'')}${esc(c[9])}</div><div class="note">Enthalten in: ${esc(sets.join(', '))}</div>
   <div style="display:none">${L==='c'?'Für chinesische Karten gibt es keine Preisquelle.':priceOf(id,L)!=null?`${L==='j'?'Yuyu-tei (japanisch, umgerechnet)':'Cardmarket-Trend'}: <b>${fmtE(priceOf(id,L))}</b> · Stand ${CAT.priceDate}`:'Kein Preis hinterlegt'}</div></div></div>
-  <h2 style="margin-top:18px">PREISE · ${LANG[L].toUpperCase()}</h2>${priceBlock(id,L)}
+  <h2 style="margin-top:18px">PREISENTWICKLUNG</h2>${priceBlock(id,L)}
   <div class="own">${ok?`<div class="o"><span>Anzahl auf ${LANG[L]}</span><button class="step" data-st="${L}" data-d="-1" aria-label="weniger">−</button><b>${cnt(id,L)}</b><button class="step" data-st="${L}" data-d="1" aria-label="mehr">+</button></div>`:`<div class="o"><span>Diese Karte gibt es nicht auf ${LANG[L]}.</span></div>`}</div>
   <div class="fields"><label class="f">Mein Wert (€)<input inputmode="decimal" id="vw" value="${esc(v.w||'')}" placeholder="z. B. 12,50"></label><label class="f">PSA 10 Wert (€)<input inputmode="decimal" id="vp" value="${esc(v.p||'')}" placeholder="z. B. 85"></label></div>
   <div class="links">
@@ -627,17 +627,43 @@ function histHtml(id,L){
   <tbody>${rows.map(r=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0">${r[0].split('-').reverse().join('.')}</td><td style="font-weight:700">${fmtE(r[1])}</td><td style="text-align:right;font-weight:700;color:${r[2]==null?'var(--mute)':r[2]>=0?'#86dba0':'#ff8f8f'}">${r[2]==null?'–':(r[2]>0?'+':'')+r[2].toLocaleString('de-DE',{maximumFractionDigits:1})+' %'}</td></tr>`).join('')}</tbody></table></div>
   ${h.length<2?'<div class="note">Der Verlauf startet mit diesem Stand. Jede Woche kommt automatisch eine neue Zeile dazu.</div>':''}`;
 }
+function devChart(pts){
+  if(pts.length<2)return'<div class="note">Für ein Diagramm braucht es mindestens zwei Preise. Jede Woche kommt automatisch einer dazu.</div>';
+  const W=340,H=200,pl=46,pr=14,pt=18,pb=30,vs=pts.map(p=>p[1]);let lo=Math.min(...vs),hi=Math.max(...vs);
+  if(hi-lo<hi*0.04){const m=(hi+lo)/2||1;lo=m*0.96;hi=m*1.04}const pad=(hi-lo)*0.12;lo=Math.max(0,lo-pad);hi+=pad;
+  const x=i=>pl+i*(W-pl-pr)/(pts.length-1),y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  const up=vs[vs.length-1]>=vs[0],col=up?'#86dba0':'#ff8f8f';
+  const ticks=[0,1,2,3].map(k=>lo+(hi-lo)*k/3);
+  const fmtA=v=>hi>=20?Math.round(v).toLocaleString('de-DE')+' €':v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+  const step=Math.max(1,Math.ceil(pts.length/5)),d=pts.map((p,i)=>`${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
+  return`<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Preisentwicklung">
+  ${ticks.map(t=>`<line x1="${pl}" x2="${W-pr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end" font-size="10.5" fill="var(--mute)">${fmtA(t)}</text>`).join('')}
+  <polygon points="${x(0)},${H-pb} ${d} ${x(pts.length-1)},${H-pb}" fill="${col}" opacity=".14"/>
+  <polyline points="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  ${pts.map((p,i)=>`${i%step===0||i===pts.length-1?`<text x="${x(i)}" y="${H-10}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" font-size="10.5" fill="var(--mute)">${esc(p[0])}</text>`:''}<circle cx="${x(i)}" cy="${y(p[1])}" r="5" fill="${col}"/><circle data-pt="${esc(p[0])}: ${fmtE(p[1])}" cx="${x(i)}" cy="${y(p[1])}" r="16" fill="transparent" style="cursor:pointer"/>`).join('')}
+  </svg><div class="note" id="ptinfo" style="text-align:center;margin:2px 0 4px">Tippe auf einen Punkt für den genauen Preis.</div></div>`;
+}
+function devHead(cur,from,label){const ch=from?((cur-from)/from*100):null;
+  return`<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px"><span style="font-size:30px;font-weight:800">${fmtE(cur)}</span>${ch!=null&&isFinite(ch)?`<span style="font-weight:800;color:${ch>=0?'#86dba0':'#ff8f8f'}">${ch>0?'▲ +':ch<0?'▼ ':''}${ch.toLocaleString('de-DE',{maximumFractionDigits:1})} %</span>`:''}<span class="note" style="margin:0">${label}</span></div>`}
+function histTable(h){if(!h.length)return'';const rows=h.map((x,k)=>[x[0],x[1],k?((x[1]-h[k-1][1])/h[k-1][1]*100):null]).reverse();
+  return`<details class="box" style="padding:8px 14px;margin-top:10px"><summary style="font-weight:700;cursor:pointer">Werte als Tabelle</summary><table style="width:100%;border-collapse:collapse;font-size:15px;margin-top:6px"><thead><tr style="color:var(--mute);font-size:12px;text-align:left"><th style="padding:6px 0">Stand</th><th>Preis</th><th style="text-align:right">Veränderung</th></tr></thead>
+  <tbody>${rows.map(r=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0">${r[0].split('-').reverse().join('.')}</td><td style="font-weight:700">${fmtE(r[1])}</td><td style="text-align:right;font-weight:700;color:${r[2]==null?'var(--mute)':r[2]>=0?'#86dba0':'#ff8f8f'}">${r[2]==null?'–':(r[2]>0?'+':'')+r[2].toLocaleString('de-DE',{maximumFractionDigits:1})+' %'}</td></tr>`).join('')}</tbody></table></details>`}
 function priceBlock(id,L){
-  const c=C(id);
+  const c=C(id),wc=w=>`<span style="color:${w==null?'inherit':w>=0?'#86dba0':'#ff8f8f'}">${w==null?'–':(w>0?'+':'')+w.toLocaleString('de-DE',{maximumFractionDigits:1})+' %'}</span>`;
   if(L==='c')return'<div class="note">Für chinesische Karten gibt es keine Preisquelle. Trag unten deinen eigenen Wert ein.</div>';
   if(L==='j'){const v=c[14];if(v==null)return'<div class="note">Für diese Karte hat Yuyu-tei keinen Preis.</div>';
-    const w=wk(id,'j');
-    return`<div class="pg"><div><b>Yuyu-tei</b>${fmtE(v)}</div><div><b>in Yen</b>${(Math.round(v*CAT.jpRate/10)*10).toLocaleString('de-DE')} ¥</div><div><b>Woche</b><span style="color:${w==null?'inherit':w>=0?'#86dba0':'#ff8f8f'}">${w==null?'–':(w>0?'+':'')+w.toLocaleString('de-DE',{maximumFractionDigits:1})+' %'}</span></div></div><div class="note">Verkaufspreis des japanischen Shops Yuyu-tei, umgerechnet mit 1 € = ${String(CAT.jpRate).replace('.',',')} ¥. Stand ${CAT.priceDate}.</div>${histHtml(id,'j')}`}
+    const h=hist(id,'j');
+    return`${devHead(v,h.length>=2?h[0][1]:null,h.length>=2?'seit '+dshort(h[0][0]):'Yuyu-tei (Japan)')}${devChart(h.map(x=>[dshort(x[0]),x[1]]))}
+    <div class="pg"><div><b>Yuyu-tei</b>${fmtE(v)}</div><div><b>in Yen</b>${(Math.round(v*CAT.jpRate/10)*10).toLocaleString('de-DE')} ¥</div><div><b>Woche</b>${wc(wk(id,'j'))}</div></div>
+    ${histTable(h)}<div class="note">Verkaufspreis des japanischen Shops Yuyu-tei, umgerechnet mit 1 € = ${String(CAT.jpRate).replace('.',',')} ¥. Stand ${CAT.priceDate}.</div>`}
   const m=c[15];if(c[12]==null||!m)return'<div class="note">Für diese Karte gibt es keinen Cardmarket-Preis.</div>';
-  const w=wk(id,'e');
-  return`${lineChart([['Ø 30 Tage',m[3]],['Ø 7 Tage',m[2]],['gestern',m[1]],['Trend',c[12]]])}<div class="pg"><div><b>Trend</b>${fmtE(c[12])}</div><div><b>Ab (günstigstes)</b>${m[0]!=null?fmtE(m[0]):'–'}</div><div><b>Woche</b><span style="color:${w==null?'inherit':w>=0?'#86dba0':'#ff8f8f'}">${w==null?'–':(w>0?'+':'')+w.toLocaleString('de-DE',{maximumFractionDigits:1})+' %'}</span></div>
-  <div><b>Ø gestern</b>${m[1]!=null?fmtE(m[1]):'–'}</div><div><b>Ø 7 Tage</b>${m[2]!=null?fmtE(m[2]):'–'}</div><div><b>Ø 30 Tage</b>${m[3]!=null?fmtE(m[3]):'–'}</div></div>
-  <div class="note">Cardmarket-Preisliste, Stand ${CAT.priceDate}. Das obere Diagramm zeigt die Durchschnittspreise von links (älter) nach rechts (aktuell). „Woche“ vergleicht den Durchschnitt der letzten 7 Tage mit dem der letzten 30 Tage${PR&&PR.dates.length>=2?', sobald mehrere Wochen gespeichert sind: mit dem Stand der Vorwoche':''}.</div>${histHtml(id,'e')}`;
+  const h=hist(id,'e');if(!ui.pmode)ui.pmode=h.length>=3?'w':'d';
+  const dpts=[['Ø 30 T.',m[3]],['Ø 7 T.',m[2]],['gestern',m[1]],['Trend',c[12]]].filter(p=>p[1]!=null);
+  const wk_=ui.pmode==='w',pts=wk_?h.map(x=>[dshort(x[0]),x[1]]):dpts;
+  return`<div class="fopts" style="margin:6px 0 0"><button data-pmode="d" class="${wk_?'':'on'}">30 Tage</button><button data-pmode="w" class="${wk_?'on':''}">Wochen</button></div>
+  ${devHead(c[12],pts.length>=2?pts[0][1]:null,wk_?(h.length>=2?'seit '+dshort(h[0][0]):'Cardmarket'):'ggü. Ø 30 Tage')}${devChart(pts)}
+  <div class="pg"><div><b>Trend</b>${fmtE(c[12])}</div><div><b>Ab (günstigstes)</b>${m[0]!=null?fmtE(m[0]):'–'}</div><div><b>Woche</b>${wc(wk(id,'e'))}</div></div>
+  ${histTable(h)}<div class="note">Cardmarket-Preisliste, Stand ${CAT.priceDate}. „30 Tage“ zeigt die Durchschnittspreise von Cardmarket (älter links, aktuell rechts), „Wochen“ deinen gespeicherten Verlauf.</div>`;
 }
 function closeSheet(){$('#sheet').classList.add('hidden');document.body.style.overflow='';render()}
 function openFilter(){
@@ -788,6 +814,7 @@ addEventListener('hashchange',()=>{const h=location.hash;if(h!==lastHash){ui.qui
 
 // ---------- events ----------
 document.addEventListener('click',e=>{
+  const ptn=e.target.closest&&e.target.closest('[data-pt]');if(ptn){const el=$('#ptinfo');if(el)el.textContent=ptn.getAttribute('data-pt');return}
   const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;const sid=$('#sheet').dataset.id;
   if(t.id==='back'){location.hash=d.to;return}
   if(d.jump){e.preventDefault();document.getElementById(d.jump)?.scrollIntoView({behavior:'smooth'});return}
@@ -795,6 +822,7 @@ document.addEventListener('click',e=>{
   if(d.tab){PREF.tab=d.tab;savePref();render();return}
   if(d.view){PREF.view=d.view;savePref();render();return}
   if(d.setsview){PREF.setsView=d.setsview;savePref();render();return}
+  if(d.pmode){ui.pmode=d.pmode;const sid=$('#sheet').dataset.id;if(sid){const sc=$('#sheet>div').scrollTop;openCard(sid);$('#sheet>div').scrollTop=sc}return}
   if(d.scanmode){PREF.scanMode=d.scanmode;savePref();camStop();render();return}
   if(d.setlang){PREF.lang=d.setlang;savePref();render();return}
   if(d.card&&!t.closest('#sheet')){
