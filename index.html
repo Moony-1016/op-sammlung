@@ -509,7 +509,7 @@ function albumHtml(ids){
 }
 function cardsHtml(ids){if(ids.length&&PREF.view==='album')return albumHtml(ids);return ids.length?(PREF.view==='grid'?`<div class="grid">${ids.map(cell).join('')}</div>`:`<div class="list">${ids.map(lrow).join('')}</div>`):'<div class="empty" style="margin-top:16px">Keine Karten gefunden.</div>'}
 function cell(id){const c=C(id),n=cnt(id),fav=S.fav.includes(id);
-  return`<button data-card="${id}" aria-label="${esc(c[1])} ${c[0]}">${img(id,n?'':'miss')}${fav?'<span class="fv">♥</span>':''}${n?`<span class="cnt">${n}</span>`:''}</div><div class="no">${c[0]} · ${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}</div></button>`}
+  return`<button data-card="${id}" class="slotc gcell" aria-label="${esc(c[1])} ${c[0]}">${img(id,n?'':'miss')}${fav?'<span class="fv">♥</span>':''}${n?`<span class="cnt">${n}</span>`:''}</div><span class="plus" role="button" data-plus="${id}" aria-label="${esc(c[1])} ${c[0]} hinzufügen">+</span><div class="no">${c[0]} · ${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}</div></button>`}
 function lrow(id){const c=C(id),n=cnt(id),b=bestVal(id);
   return`<div class="li"><button data-card="${id}" style="width:64px;flex:none">${img(id)}</div></button><button class="grow" data-card="${id}"><div class="nm">${esc(c[1])}${S.fav.includes(id)?' <span style="color:var(--acc)">♥</span>':''}</div>
   <div class="chips">${dots(c[4])}<span class="chip">${c[2]}</span><span class="chip">${c[0]}</span>${c[10]!=='Reg'?`<span class="chip">${vname(c[10])}</span>`:''}${b?`<span class="chip">${fmtE(b.x)}</span>`:''}${wkChip(id)}</div></button>
@@ -869,7 +869,7 @@ document.addEventListener('click',e=>{
   const ptn=e.target.closest&&e.target.closest('[data-pt]');if(ptn){const el=ptn.closest('.chart')&&ptn.closest('.chart').querySelector('.ptinfo');if(el)el.textContent=ptn.getAttribute('data-pt');return}
   const pls=e.target.closest&&e.target.closest('[data-plus]');if(pls){e.stopPropagation();const id=pls.dataset.plus,L=PREF.lang;
     if(!regOK(id,L)){toast('Diese Karte gibt es nicht auf '+LANG[L]);return}
-    setCnt(id,L,cnt(id,L)+1);const b=pls.closest('button');if(b){b.outerHTML=slotHtml(id)}toast(C(id)[0]+' · '+LANG[L]+': '+cnt(id,L)+'×');return}
+    setCnt(id,L,cnt(id,L)+1);const b=pls.closest('button');if(b){b.outerHTML=b.classList.contains('gcell')?cell(id):slotHtml(id)}toast(C(id)[0]+' · '+LANG[L]+': '+cnt(id,L)+'×');return}
   const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;const sid=$('#sheet').dataset.id;
   if(t.id==='back'){location.hash=d.to;return}
   if(d.jump){e.preventDefault();document.getElementById(d.jump)?.scrollIntoView({behavior:'smooth'});return}
