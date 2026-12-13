@@ -233,6 +233,9 @@ textarea{height:120px;padding:10px;font-size:13px}
 .seg button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .seg button.on{background:var(--acc);color:var(--deep)}
 .ghost{position:relative;display:block;width:100%}
+.slotc{position:relative}
+.plus{position:absolute;right:3px;top:3px;width:30px;height:30px;border-radius:999px;background:var(--acc);color:#2a1424;font-weight:800;font-size:21px;line-height:30px;text-align:center;box-shadow:0 1px 5px #000a;z-index:2;cursor:pointer}
+.ghost .plus{opacity:.95}
 .ghost .ci{filter:grayscale(1) brightness(.55);opacity:.55}
 .ghost .tagm{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:var(--deep);color:var(--mute);border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:800;padding:1px 8px;white-space:nowrap}
 .setshead{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
@@ -367,6 +370,8 @@ const dshort=d=>d.slice(8,10)+'.'+d.slice(5,7)+'.';
 const hist=(id,l=PREF.lang)=>{if(!PR||l==='c'||(l==='j'&&CTJ&&CTJ[id]))return[];const h=(l==='e'?PR.he:PR.hj)[id];if(!h)return[];return PR.dates.map((d,k)=>[d,h[k]]).filter(x=>x[1]!=null)};
 const wk=(id,l=PREF.lang)=>{if(l==='j'&&CTJ&&CTJ[id]){const a=CTJW&&CTJW[id];return a&&a[1]?(CTJ[id][1]-a[1])/a[1]*100:null}const h=hist(id,l);if(h.length>=2){const a=h[h.length-2][1],b=h[h.length-1][1];return a?(b-a)/a*100:null}if(l!=='e')return null;const m=C(id)[15];if(!m||!m[2]||!m[3])return null;return(m[2]-m[3])/m[3]*100};
 const wkChip=id=>{const w=wk(id);if(w==null||Math.abs(w)<0.5)return'';return`<span class="chip ${w>0?'up':'down'}">${w>0?'▲':'▼'} ${Math.abs(w).toLocaleString('de-DE',{maximumFractionDigits:1})} %</span>`};
+const ZST={MT:'Mint',NM:'Near Mint',EX:'Excellent',GD:'Good',LP:'Light Played',PL:'Played',PO:'Poor'};
+function zstOf(v){v=(v||'').trim().toLowerCase().replace(/[_-]/g,' ');if(!v)return'';for(const k in ZST)if(v===k.toLowerCase()||v===ZST[k].toLowerCase())return k;if(/near|nm/.test(v))return'NM';if(/^m/.test(v))return'MT';if(/excel|^ex/.test(v))return'EX';if(/light|^lp/.test(v))return'LP';if(/^good|^gd/.test(v))return'GD';if(/played|^pl/.test(v))return'PL';if(/poor|^po/.test(v))return'PO';return''}
 function bestVal(id){const v=S.val[id]||{};return v.p?{x:+v.p,l:'PSA 10',e:1}:v.w?{x:+v.w,l:'Mein Wert',e:1}:priceOf(id)!=null?{x:priceOf(id),l:SRC[PREF.lang],e:1}:null}
 const rlist=(set,l=PREF.lang)=>(l==='e'?set.pg:set.pa)||set.p;
 function prog(set,l=PREF.lang){const ids=rlist(set,l).filter(i=>regOK(i,l));return{t:ids.length,h:ids.filter(i=>cnt(i,l)>0).length,ids}}
@@ -490,11 +495,12 @@ const ICO={album:'<path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 1-2-2zM13 3h5a2 2 0
  shelf:'<path d="M3 20h18"/><rect x="5" y="6" width="3" height="14" rx=".6"/><rect x="9.5" y="4" width="3" height="16" rx=".6"/><path d="M14.5 8.2l2.9-.8 3.3 12.2-2.9.8z"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
 function seg(attr,cur,opts){return`<div class="seg" role="group">${opts.map(([v,l])=>`<button ${attr}="${v}" class="${cur===v?'on':''}" aria-label="${l}" title="${l}">${ico(v==='list'&&attr==='data-setsview'?'list':v)}<span>${l}</span></button>`).join('')}</div>`}
+function slotHtml(i){const c=C(i),n=cnt(i),pl=`<span class="plus" role="button" data-plus="${i}" aria-label="${esc(c[1])} ${c[0]} hinzufügen">+</span>`;
+  return n?`<button data-card="${i}" class="slotc" aria-label="${esc(c[1])} ${c[0]}">${img(i)}${S.fav.includes(i)?'<span class="fv">♥</span>':''}<span class="cnt">${n}</span></div>${pl}</button>`
+    :`<button data-card="${i}" class="ghost slotc" aria-label="${esc(c[1])} ${c[0]}, noch nicht in der Sammlung">${img(i)}</div><span class="tagm">${c[0].split('-')[1]||c[0]}${c[10]!=='Reg'?' '+vname(c[10]):''}</span>${pl}</button>`}
 function albumHtml(ids){
   const pages=[];for(let k=0;k<ids.length;k+=9)pages.push(ids.slice(k,k+9));
-  return`<div class="album" id="album">${pages.map(pg=>`<div class="page">${pg.map(i=>{const c=C(i),n=cnt(i);
-    return n?`<button data-card="${i}" aria-label="${esc(c[1])} ${c[0]}">${img(i)}${S.fav.includes(i)?'<span class="fv">♥</span>':''}<span class="cnt">${n}</span></div></button>`
-    :`<button data-card="${i}" class="ghost" aria-label="${esc(c[1])} ${c[0]} fehlt">${img(i)}</div><span class="tagm">fehlt · ${c[0].split('-')[1]||c[0]}${c[10]!=='Reg'?' '+vname(c[10]):''}</span></button>`}).join('')}</div>`).join('')}</div>
+  return`<div class="album" id="album">${pages.map(pg=>`<div class="page">${pg.map(slotHtml).join('')}</div>`).join('')}</div>
   <div class="pager"><button data-act="pgprev" aria-label="Vorherige Seite">‹</button><span id="pgnum">Seite 1 / ${pages.length}</span><button data-act="pgnext" aria-label="Nächste Seite">›</button></div>`;
 }
 function cardsHtml(ids){if(ids.length&&PREF.view==='album')return albumHtml(ids);return ids.length?(PREF.view==='grid'?`<div class="grid">${ids.map(cell).join('')}</div>`:`<div class="list">${ids.map(lrow).join('')}</div>`):'<div class="empty" style="margin-top:16px">Keine Karten gefunden.</div>'}
@@ -596,6 +602,7 @@ function openCard(id){
   <h2 style="margin-top:18px">PREISENTWICKLUNG</h2>${priceBlock(id,L)}
   <div id="ctbox"></div>
   <div class="own">${ok?`<div class="o"><span>Anzahl auf ${LANG[L]}</span><button class="step" data-st="${L}" data-d="-1" aria-label="weniger">−</button><b>${cnt(id,L)}</b><button class="step" data-st="${L}" data-d="1" aria-label="mehr">+</button></div>`:`<div class="o"><span>Diese Karte gibt es nicht auf ${LANG[L]}.</span></div>`}</div>
+  ${ok?`<div class="fields" style="grid-template-columns:1fr"><label class="f">Zustand (${LANG[L]})<select id="vz">${['',...Object.keys(ZST)].map(k=>`<option value="${k}" ${(((v.z||{})[L])||'')===k?'selected':''}>${k?ZST[k]+' ('+k+')':'– nicht angegeben –'}</option>`).join('')}</select></label></div>`:''}
   <div class="fields"><label class="f">Mein Wert (€)<input inputmode="decimal" id="vw" value="${esc(v.w||'')}" placeholder="z. B. 12,50"></label><label class="f">PSA 10 Wert (€)<input inputmode="decimal" id="vp" value="${esc(v.p||'')}" placeholder="z. B. 85"></label></div>
   <div class="links">
     <a href="https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=${encodeURIComponent(c[0])}" target="_blank" rel="noopener">Cardmarket ↗</a>
@@ -722,12 +729,13 @@ const LCODE={e:'EN',j:'JP',c:'CN'};
 function csvExport(){
   const sets={};for(const st of CAT.sets)for(const i of st.p)if(!sets[i])sets[i]=st.c+' '+st.n;
   const q=v=>{v=String(v??'');return /[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const rows=[['Karten-ID','Kartennummer','Name','Set','Seltenheit','Version','Sprache','Anzahl','Mein Wert EUR','PSA 10 EUR','Favorit']];
+  const rows=[['Karten-ID','Kartennummer','Name','Set','Seltenheit','Version','Sprache','Anzahl','Zustand','Mein Wert EUR','PSA 10 EUR','Favorit']];
   const ids=new Set([...Object.keys(S.own),...S.fav,...Object.keys(S.val)]);
   for(const id of [...ids].sort()){if(!CAT.cards[id])continue;const c=C(id),v=S.val[id]||{},f=S.fav.includes(id)?'ja':'';
     const langs=Object.keys(S.own[id]||{});const base=[id,c[0],c[1],sets[id]||'',c[2],vname(c[10])];
-    if(!langs.length)rows.push([...base,'','0',v.w||'',v.p||'',f]);
-    for(const l of langs)rows.push([...base,LCODE[l],S.own[id][l],v.w||'',v.p||'',f])}
+    const zz=l=>{const k=(v.z||{})[l];return k?ZST[k]:''};
+    if(!langs.length)rows.push([...base,'','0','',v.w||'',v.p||'',f]);
+    for(const l of langs)rows.push([...base,LCODE[l],S.own[id][l],zz(l),v.w||'',v.p||'',f])}
   const txt='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n');
   const d=new Date(),name='op-sammlung-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.csv';
   const blob=new Blob([txt],{type:'text/csv;charset=utf-8'}),f=new File([blob],name,{type:'text/csv'});
@@ -747,7 +755,7 @@ function parseCSV(t){
 }
 const HDR={id:['karten-id','card_id','cardid','id','card id','product id'],no:['kartennummer','nummer','number','card number','card_number','cardnumber','collector number','code','card code','set number','nr'],
   qty:['anzahl','quantity','qty','amount','count','menge','stück','stueck','copies'],lang:['sprache','language','lang'],ver:['version','variant','printing','art','finish','treatment','foil'],
-  w:['mein wert eur','mein wert','wert','value','price paid','preis'],p:['psa 10 eur','psa 10','psa10','psa'],fav:['favorit','favorite','favourite','fav']};
+  w:['mein wert eur','mein wert','wert','value','price paid','preis'],p:['psa 10 eur','psa 10','psa10','psa'],fav:['favorit','favorite','favourite','fav'],z:['zustand','condition','cond','grade condition']};
 function findCol(h,keys){const H=h.map(x=>x.trim().toLowerCase());for(const k of keys){const i=H.indexOf(k);if(i>=0)return i}for(const k of keys){const i=H.findIndex(x=>x.includes(k));if(i>=0)return i}return -1}
 function langOf(v,def){v=(v||'').trim().toLowerCase();if(!v)return def;if(/^(en|eng|english|englisch|global)/.test(v))return'e';if(/^(jp|ja|jap|japanese|japanisch|日本)/.test(v))return'j';if(/^(cn|zh|chi|chinese|chinesisch|中文|简体)/.test(v))return'c';return def}
 let CSVPLAN=null;
@@ -756,7 +764,7 @@ function csvPrepare(text){
   let h=rows[0],data=rows.slice(1);
   let ci={};for(const k in HDR)ci[k]=findCol(h,HDR[k]);
   if(ci.id<0&&ci.no<0){ // keine Kopfzeile erkannt: Spalte mit Kartennummern suchen
-    const col=h.findIndex(x=>normCode(x)&&NOS.has(normCode(x)));if(col>=0){ci={id:-1,no:col,qty:-1,lang:-1,ver:-1,w:-1,p:-1,fav:-1};data=rows}}
+    const col=h.findIndex(x=>normCode(x)&&NOS.has(normCode(x)));if(col>=0){ci={id:-1,no:col,qty:-1,lang:-1,ver:-1,w:-1,p:-1,fav:-1,z:-1};data=rows}}
   if(ci.id<0&&ci.no<0){$('#csvprev').innerHTML='<div class="err">Keine Spalte mit Kartennummern gefunden. Die Datei braucht eine Spalte wie „Kartennummer“ oder „Number“ mit Werten wie OP05-119.</div>';CSVPLAN=null;return}
   const def=$('#csvlang').value,plan=[],bad=[];
   for(const r of data){
@@ -771,7 +779,7 @@ function csvPrepare(text){
     if(!id){bad.push(rawNo||raw||r.join(' '));continue}
     const qv=ci.qty>=0?parseInt(String(r[ci.qty]).replace(/[^0-9-]/g,''),10):1;const qty=isNaN(qv)?1:qv;
     const num=x=>{x=String(x||'').replace(',','.').replace(/[^0-9.]/g,'');return x&&!isNaN(+x)?x:''};
-    plan.push({id,l:langOf(ci.lang>=0?r[ci.lang]:'',def),qty,w:ci.w>=0?num(r[ci.w]):'',p:ci.p>=0?num(r[ci.p]):'',fav:ci.fav>=0&&/^(ja|yes|y|1|true|x|♥)$/i.test((r[ci.fav]||'').trim())});
+    plan.push({id,l:langOf(ci.lang>=0?r[ci.lang]:'',def),qty,w:ci.w>=0?num(r[ci.w]):'',p:ci.p>=0?num(r[ci.p]):'',z:ci.z>=0?zstOf(r[ci.z]):'',fav:ci.fav>=0&&/^(ja|yes|y|1|true|x|♥)$/i.test((r[ci.fav]||'').trim())});
   }
   CSVPLAN=plan;
   const byL={e:0,j:0,c:0};for(const x of plan)byL[x.l]+=Math.max(0,x.qty);
@@ -785,7 +793,7 @@ function csvApply(){
   if(!CSVPLAN)return;const mode=$('#csvmode').value;const seen=new Set();let n=0;
   for(const x of CSVPLAN){const k=x.id+'|'+x.l;
     let q=mode==='set'&&!seen.has(k)?x.qty:cnt(x.id,x.l)+x.qty;seen.add(k);setCnt(x.id,x.l,q);n++;
-    if(x.w||x.p){const v={...(S.val[x.id]||{})};if(x.w)v.w=x.w;if(x.p)v.p=x.p;S.val[x.id]=v}
+    if(x.w||x.p||x.z){const v={...(S.val[x.id]||{})};if(x.w)v.w=x.w;if(x.p)v.p=x.p;if(x.z)v.z={...(v.z||{}),[x.l]:x.z};S.val[x.id]=v}
     if(x.fav&&!S.fav.includes(x.id))S.fav.push(x.id)}
   queueMeta();CSVPLAN=null;$('#csvprev').innerHTML='';const f=$('#csvfile');if(f)f.value='';toast(n.toLocaleString('de-DE')+' Zeilen übernommen');
 }
@@ -854,6 +862,9 @@ addEventListener('hashchange',()=>{const h=location.hash;if(h!==lastHash){ui.qui
 // ---------- events ----------
 document.addEventListener('click',e=>{
   const ptn=e.target.closest&&e.target.closest('[data-pt]');if(ptn){const el=ptn.closest('.chart')&&ptn.closest('.chart').querySelector('.ptinfo');if(el)el.textContent=ptn.getAttribute('data-pt');return}
+  const pls=e.target.closest&&e.target.closest('[data-plus]');if(pls){e.stopPropagation();const id=pls.dataset.plus,L=PREF.lang;
+    if(!regOK(id,L)){toast('Diese Karte gibt es nicht auf '+LANG[L]);return}
+    setCnt(id,L,cnt(id,L)+1);const b=pls.closest('button');if(b){b.outerHTML=slotHtml(id)}toast(C(id)[0]+' · '+LANG[L]+': '+cnt(id,L)+'×');return}
   const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;const sid=$('#sheet').dataset.id;
   if(t.id==='back'){location.hash=d.to;return}
   if(d.jump){e.preventDefault();document.getElementById(d.jump)?.scrollIntoView({behavior:'smooth'});return}
@@ -911,6 +922,9 @@ document.addEventListener('input',e=>{
   if(e.target.id==='manual'){const c=normCode(e.target.value);if(c&&NOS.has(c)){if(PREF.scanMode==='remote'){$('#hits').innerHTML=`<button class="btn on" data-act="sendmanual" data-code="${c}">${c} ans andere Gerät senden</button>`}else{scanCode=c;showHits(c)}}else $('#hits').innerHTML='';return}
   if(e.target.id==='sq'){ui.sq=e.target.value;$('#slist').innerHTML=setRows();return}
   if(e.target.id==='cq'){ui.cq=e.target.value;const st=CAT.sets.find(x=>'#set-'+x.c===location.hash);if(st)$('#cards').innerHTML=cardsHtml(filtered(st));return}
+  if(e.target.id==='vz'){const id=$('#sheet').dataset.id,L=PREF.lang;const v={...(S.val[id]||{})};const z={...(v.z||{})};
+    if(e.target.value)z[L]=e.target.value;else delete z[L];if(Object.keys(z).length)v.z=z;else delete v.z;
+    if(Object.keys(v).length)S.val[id]=v;else delete S.val[id];queueMeta();return}
   if(e.target.id==='vw'||e.target.id==='vp'){const id=$('#sheet').dataset.id;const v={...(S.val[id]||{})};const x=e.target.value.replace(',','.').replace(/[^\d.]/g,'');
     v[e.target.id==='vw'?'w':'p']=x;if(!v.w)delete v.w;if(!v.p)delete v.p;if(Object.keys(v).length)S.val[id]=v;else delete S.val[id];queueMeta()}
 });
