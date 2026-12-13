@@ -10,6 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cardhunt">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="theme-color" content="#130e16">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -133,7 +134,11 @@ nav a.on{color:var(--acc)}
 .btn.on{background:var(--acc);color:var(--deep)}
 .btn.line{background:none;border:1.5px solid var(--line)}
 .quick{background:var(--acc);color:var(--deep);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;margin-top:10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px;margin-top:14px}
+.grid .no{display:none!important}
+.grid .plus{width:22px;height:22px;line-height:22px;font-size:16px;right:2px;top:2px}
+.grid .ci .cnt{min-width:18px;height:18px;font-size:11px;right:2px;bottom:2px;padding:0 4px}
+.grid .ci .fv{font-size:11px;left:2px;top:1px}
 .grid button{text-align:left}
 .grid .no{font-size:11px;color:var(--mute);font-weight:700;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list{margin-top:14px;display:grid;gap:10px}
@@ -950,6 +955,14 @@ async function loadCTJ(){
     for(const id in CAT.cards){const c=CAT.cards[id];c[16]=c[14];if(CTJ[id])c[14]=CTJ[id][1]}
   }catch(e){CTJ=null}
 }
+// ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
+const APPV='20261213-1935';
+async function checkUpdate(){
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+    if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+setTimeout(checkUpdate,1500);
 // ---------- load ----------
 (async()=>{
   try{
