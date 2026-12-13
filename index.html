@@ -233,6 +233,16 @@ textarea{height:120px;padding:10px;font-size:13px}
 .cam .nzone{position:absolute;left:45%;right:2%;top:85%;bottom:2%;border:2px dashed #fff9;border-radius:6px}
 .cam .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
 .scanst{margin-top:10px;font-weight:700;min-height:24px}
+.cam.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:flash .45s ease-out forwards;pointer-events:none}
+@keyframes flash{from{opacity:.75}to{opacity:0}}
+.scur{margin-top:12px;background:var(--panel);border-radius:16px;padding:12px}
+.scurh{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;margin-bottom:6px}
+.scurh img{width:64px;border-radius:6px;display:block}
+.scurh small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--acc);font-weight:800}
+.scurh b{display:block;font-size:17px}.scurh span{display:block;font-size:13px;color:var(--mute)}.scurh em{display:block;font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}
+.sub2{font-size:12px;font-weight:800;color:var(--mute);margin:10px 0 2px;text-transform:uppercase;letter-spacing:.05em}
+.slogh{display:flex;align-items:center;justify-content:space-between;margin-top:18px}.slogh h3{margin:0}.slogh .btn{height:36px;padding:0 12px;font-size:13px}
+.slg{display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px;align-items:center}.slg>img{width:34px;border-radius:4px}
 .hits{display:grid;gap:10px;margin-top:12px}
 .login{max-width:420px;margin:30px auto 0}
 .login input{display:block;width:100%;height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--deep);padding:0 14px;font-size:16px;margin-top:6px}
@@ -564,8 +574,8 @@ function vScan(){const rm=PREF.scanMode==='remote';return`<div class="fopts" sty
   <div class="scanst" id="scanst">Kamera wird gestartet …</div>
   <div class="tools"><button class="btn line" data-act="camstop">Kamera stoppen</button><button class="btn line" data-act="camstart">Kamera starten</button></div>
   <label class="f" style="margin-top:14px">Oder Nummer eintippen<input id="manual" placeholder="z. B. OP05-119" autocomplete="off" autocapitalize="characters" style="display:block;width:100%;height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--deep);padding:0 12px;font-size:16px;margin-top:4px"></label>
-  <div class="hits" id="hits"></div>
-  ${rm?'<div class="hits" id="sent"></div>':''}
+  <div id="hits">${rm?'':curHtml()}</div>
+  ${rm?'<div class="hits" id="sent"></div>':`<div id="slog">${slogHtml()}</div>`}
   <div class="note">Die Erkennung läuft direkt auf deinem Gerät. Gezählt wird für <b>${LANG[PREF.lang]}</b> – die Sprache stellst du oben um.</div>`}
 function vRecv(){return`<h2>SCAN-EMPFANG</h2>${uid?`<div class="box">Dieses Gerät empfängt jetzt die Scans von deinem Handy. Stell das Handy unter <b>Scan → „Als Kamera fürs andere Gerät“</b>. Gezählt wird hier für <b>${LANG[PREF.lang]}</b>.</div>`:`<div class="box">Bitte zuerst <a href="#login" style="color:var(--acc)">anmelden</a> – auf beiden Geräten mit demselben Konto.</div>`}
   <div id="recv" class="hits"></div>`}
@@ -843,17 +853,24 @@ function hitsHtml(code,alts){
   return list.length?`<div style="font-weight:800">${code} · ${esc(C(list[0])[1])}</div>`+list.map(i=>{const c=C(i),n=cnt(i),b=bestVal(i);
     return`<div class="li" ${i===pref?'style="border-left-color:#86dba0"':''}><button data-card="${i}" style="width:64px;flex:none">${img(i,n?'':'miss')}</div></button><div class="grow"><div class="nm" style="font-size:15px">${i===pref?'✓ ':''}${vname(c[10])} · ${c[2]}</div><div class="sub" style="font-size:12px;color:var(--mute)">${esc((CAT.sets.find(st=>st.p.includes(i))||{n:''}).n)}</div><div class="chips"><span class="chip">${n} vorhanden</span>${b?`<span class="chip">${fmtE(b.x)}</span>`:''}</div></div><button class="btn on" data-act="add1" data-id="${i}">+1</button></div>`}).join('')+(altH.length?'<div class="note" style="margin-top:4px">Nicht dabei? Ähnliche Karten:</div>'+altH.map(i=>{const c=C(i);return`<div class="li"><button data-card="${i}" style="width:48px;flex:none">${img(i)}</div></button><div class="grow"><div class="nm" style="font-size:14px">${c[0]} · ${esc(c[1])}</div><div class="sub" style="font-size:12px;color:var(--mute)">${vname(c[10])} · ${c[2]}</div></div><button class="btn line" data-act="add1" data-id="${i}">+1</button></div>`}).join(''):'')+'<div class="note">Tippe auf „+1“ bei der passenden Version. Danach einfach die nächste Karte scannen.</div>':'<div class="empty">Nummer nicht gefunden.</div>';
 }
+let camBusy=false;
 async function camStart(){
-  const st=$('#scanst');if(!st||stream)return;
+  const st=$('#scanst');if(!st||camBusy)return;
+  if(stream){const v=$('#vid');if(v&&v.srcObject!==stream){v.srcObject=stream;v.play().catch(()=>{})}placeFrame();if(DESC){st.textContent=CUR?'Erkannt: '+C(CUR.id)[0]+' · '+C(CUR.id)[1]:'Halte die ganze Karte in den Rahmen …';if(!scanning){scanning=true;loop()}}return}
+  camBusy=true;try{await camStart2(st)}finally{camBusy=false}
+}
+async function camStart2(st){
   if(!navigator.mediaDevices?.getUserMedia){st.textContent='Dieses Gerät erlaubt hier keinen Kamerazugriff. Tippe die Nummer unten ein.';return}
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1440},height:{ideal:1920}},audio:false})}
-  catch(e){st.textContent='Kein Kamerazugriff. Bitte in den Einstellungen erlauben oder die Nummer eintippen.';return}
+  catch(e){st.innerHTML='Kein Kamerazugriff. Tippe auf „Kamera starten“ oder erlaube die Kamera in den Einstellungen.';return}
+  if(location.hash!=='#scan'){camStop();return}
   const v=$('#vid');if(!v){camStop();return}v.srcObject=stream;await v.play().catch(()=>{});
   if(!worker){st.textContent='Texterkennung wird geladen (nur beim ersten Mal) …';
     try{worker=await Tesseract.createWorker('eng',1);await worker.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-',tessedit_pageseg_mode:'11'})}catch(e){worker=null}
     try{await loadDesc()}
     catch(e){st.textContent='Bilddaten konnten nicht geladen werden. Tippe die Nummer unten ein.';return}}
-  placeFrame();st.textContent='Halte die ganze Karte in den Rahmen …';scanning=true;loop();
+  if(!DESC)try{await loadDesc()}catch(e){}
+  if(!$('#scanst'))return;placeFrame();st.textContent='Halte die ganze Karte in den Rahmen …';scanning=true;loop();
 }
 function camStop(){scanning=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 // Erkennung: Bildvergleich der ganzen Karte (desc.bin, siehe tools/build_desc.py) + Kartennummer unten rechts per OCR
@@ -906,7 +923,18 @@ function scanTick(src,W,H){
     return{id:DIDS[i],img:b,score:b+bonus}}).sort((a,b)=>b.score-a.score);
   return res;
 }
-let lastBest='',bestRuns=0,shown='';
+let lastBest='',bestRuns=0,shown='',CUR=null,SLOG=[];
+try{SLOG=JSON.parse(sessionStorage.getItem('slog')||'[]')}catch(e){}
+function saveSlog(){try{sessionStorage.setItem('slog',JSON.stringify(SLOG))}catch(e){try{sessionStorage.setItem('slog',JSON.stringify(SLOG.slice(0,15)))}catch(_){}}}
+const scv=document.createElement('canvas');
+function snapOf(src,r){scv.width=150;scv.height=Math.round(150*307/220);const x=scv.getContext('2d');x.drawImage(src,r.x,r.y,r.w,r.h,0,0,scv.width,scv.height);return scv.toDataURL('image/jpeg',.7)}
+function curHtml(){if(!CUR||!CAT.cards[CUR.id])return'';const c=C(CUR.id),no=c[0];
+  const vers=Object.keys(CAT.cards).filter(i=>C(i)[0]===no&&i!==CUR.id),alts=(CUR.alts||[]).filter(i=>CAT.cards[i]&&C(i)[0]!==no).slice(0,3);
+  return`<div class="scur"><div class="scurh"><img src="${CUR.snap}" alt="Foto"><div><small>Erkannt</small><b>${c[0]} · ${esc(c[1])}</b><span>${vname(c[10])} · ${c[2]} · ${esc((CAT.sets.find(st=>st.p.includes(CUR.id))||{n:''}).n)}</span><em>Tippe auf die Karte für alle Infos, auf + zum Hinzufügen.</em></div></div>
+  <div class="lglist">${lrow(CUR.id)}</div>${vers.length?`<div class="sub2">Andere Versionen dieser Nummer</div><div class="lglist">${vers.map(lrow).join('')}</div>`:''}${alts.length?`<div class="sub2">Nicht dabei? Ähnliche Karten</div><div class="lglist">${alts.map(lrow).join('')}</div>`:''}</div>`}
+function slogHtml(){const l=SLOG.filter(x=>CAT.cards[x.id]);if(!l.length)return'';
+  return`<div class="slogh"><h3>Gescannt <span class="n">${l.length}</span></h3><button class="btn line" data-act="slogclear">Liste leeren</button></div><div class="lglist">${l.map(x=>`<div class="slg"><img src="${x.snap}" alt="">${lrow(x.id)}</div>`).join('')}</div>`}
+function drawScan(){const h=$('#hits'),g=$('#slog');if(h)h.innerHTML=curHtml();if(g)g.innerHTML=slogHtml()}
 async function loop(){
   while(scanning){
     const v=$('#vid');if(!v||!v.videoWidth||!DESC){await new Promise(r=>setTimeout(r,300));continue}
@@ -920,7 +948,10 @@ async function loop(){
     if(fr)fr.classList.toggle('ok',!!sure);
     if(((sure&&bestRuns>=2)||(weak&&bestRuns>=4))&&b.id!==shown){shown=b.id;navigator.vibrate?.(60);const c=C(b.id);
       if(PREF.scanMode==='remote'){st.textContent='Gesendet: '+c[0]+' '+vname(c[10])+' – nächste Karte';sendScan(b.id);$('#hits').innerHTML=''}
-      else{st.textContent='Erkannt: '+c[0]+' · '+c[1];$('#hits').innerHTML=hitsHtml(b.id,res.slice(1,8).map(x=>x.id))}}
+      else{st.textContent='Erkannt: '+c[0]+' · '+c[1];const snap=snapOf(v,cardFrame(W,H));
+        CUR={id:b.id,alts:res.slice(1,8).map(x=>x.id),snap};SLOG.unshift({id:b.id,snap,t:Date.now()});SLOG=SLOG.slice(0,60);saveSlog();
+        const cam=$('#cam');if(cam){cam.classList.remove('flash');void cam.offsetWidth;cam.classList.add('flash')}
+        drawScan()}}
     else if(!sure&&!shown&&st)st.textContent='Halte die ganze Karte in den Rahmen …';
     if(!b||b.score<.4){shown=''}
     await new Promise(r=>setTimeout(r,250));
@@ -955,7 +986,7 @@ document.addEventListener('click',e=>{
     if(!regOK(id,L)){toast('Diese Karte gibt es nicht auf '+LANG[L]);return}
     setCnt(id,L,cnt(id,L)+1);const b=pls.closest('button');if(b){b.outerHTML=b.classList.contains('gcell')?cell(id):slotHtml(id)}toast(C(id)[0]+' · '+LANG[L]+': '+cnt(id,L)+'×');return}
   const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;const sid=$('#sheet').dataset.id;
-  if(d.add){const id=d.add,L=PREF.lang;setCnt(id,L,cnt(id,L)+1);const row=t.closest('.lg');if(row)row.outerHTML=lrow(id);toast(C(id)[0]+' · '+LANG[L]+': '+cnt(id,L)+'×');return}
+  if(d.add){const id=d.add,L=PREF.lang;setCnt(id,L,cnt(id,L)+1);const row=t.closest('.lg');if(location.hash==='#scan')drawScan();else if(row)row.outerHTML=lrow(id);toast(C(id)[0]+' · '+LANG[L]+': '+cnt(id,L)+'×');return}
   if(d.lsort){ui.sort=d.lsort;render();return}
   if(t.id==='back'){location.hash=d.to;return}
   if(d.jump){e.preventDefault();document.getElementById(d.jump)?.scrollIntoView({behavior:'smooth'});return}
@@ -982,6 +1013,7 @@ document.addEventListener('click',e=>{
     case'logout':sb&&sb.auth.signOut();break;
     case'camstop':camStop();$('#scanst').textContent='Kamera gestoppt.';break;
     case'camstart':camStart();break;
+    case'slogclear':SLOG=[];saveSlog();drawScan();break;
     case'add1':{const id=d.id;setCnt(id,PREF.lang,cnt(id)+1);toast(C(id)[1]+' +1 ('+LANG[PREF.lang]+')');if(location.hash==='#empfang')renderRecv();else{const h=$('#hits');if(h&&shown)h.innerHTML=hitsHtml(shown);else showHits(scanCode)}break}
     case'recvdone':{const id=+d.id;RECV=RECV.filter(r=>r.id!==id);renderRecv();sb&&sb.from('scan_events').delete().eq('id',id).then(()=>{});break}
     case'sendmanual':{sendScan(d.code);$('#manual').value='';$('#hits').innerHTML='';break}
@@ -1039,7 +1071,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2131';
+const APPV='20261213-2205';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
