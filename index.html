@@ -244,6 +244,7 @@ textarea{height:120px;padding:10px;font-size:13px}
 .cam .frame.ok{border-color:#86dba0}
 .cam .nzone{position:absolute;left:45%;right:2%;top:85%;bottom:2%;border:2px dashed #fff9;border-radius:6px}
 .cam .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000}
+.strip .fv{position:relative}.strip .own{position:absolute;right:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--acc);color:var(--deep);font-size:12px;font-weight:800;display:grid;place-items:center}
 .scanst{margin-top:10px;font-weight:700;min-height:24px}
 .cam.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:flash .45s ease-out forwards;pointer-events:none}
 @keyframes flash{from{opacity:.75}to{opacity:0}}
@@ -471,7 +472,7 @@ function vStart(){
   </div>
   ${eur&&PREF.lang!=='c'?`<div class="note">Eigene Werte (PSA 10 / eingetragen): ${fmtE(eur)}</div>`:''}
   <h2>FAVORITEN <span class="n">${favs.length}</span><a class="more" href="#favoriten">ALLE ›</a></h2>
-  ${favs.length?`<div class="strip">${favs.slice(0,20).map(i=>`<button data-card="${i}">${img(i,cnt(i)?'':'miss')}</div></button>`).join('')}</div>`:'<div class="empty">Tippe bei einer Karte auf ♡, um sie hier zu sammeln.</div>'}
+  ${favs.length?`<div class="strip">${favs.slice(0,20).map(i=>`<button data-card="${i}" class="fv">${img(i)}</div>${cnt(i)?'<b class="own">✓</b>':''}</button>`).join('')}</div>`:'<div class="empty">Tippe bei einer Karte auf ♡, um sie hier zu sammeln.</div>'}
   <h2>WERTVOLLSTE KARTEN</h2>
   <div class="box">${best.length?best.map(([i,b])=>`<button class="row" style="width:100%;text-align:left" data-card="${i}"><div style="width:52px">${img(i)}</div></div><div class="grow"><div class="nm">${esc(C(i)[1])}</div><div class="sub"><span class="tag ${b.l==='PSA 10'?'acc':''}">${b.l}</span>${esc(C(i)[0])}</div></div><div class="price">${fmtE(b.x)}<div>${wkChip(i)}</div></div></button>`).join(''):'<div class="empty">Sobald du Karten abhakst, erscheinen hier die wertvollsten.</div>'}</div>
   ${movers()}
@@ -1172,7 +1173,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2305';
+const APPV='20261213-2308';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
