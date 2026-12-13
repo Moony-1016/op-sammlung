@@ -534,6 +534,7 @@ function filtered(set){
     if(f.c.length&&!f.c.some(x=>c[4].includes(x)))return false;if(f.t.length&&!f.t.includes(c[3]))return false;return true});
   {const pf=set.c.split('-').join('').slice(0,set.c.startsWith('OP1')&&set.c.includes('EB')?4:9);const own=i=>C(i)[0].replace('-','').startsWith(pf.replace(/EB04$/,''))?0:1;ids=ids.map((x,k)=>[x,k]).sort((x,y)=>own(x[0])-own(y[0])||x[1]-y[1]).map(x=>x[0])}
   if(ui.sort==='name')ids.sort((a,b)=>C(a)[1].localeCompare(C(b)[1]));
+  if(ui.sort==='rar'){const ri=i=>{const k=RORD.indexOf(C(i)[2]);return k<0?99:k};ids.sort((a,b)=>ri(b)-ri(a))}
   if(ui.sort==='chg')ids.sort((a,b)=>(wk(b)??-1e9)-(wk(a)??-1e9));
   if(ui.sort==='price')ids.sort((a,b)=>(bestVal(b)?.x||0)-(bestVal(a)?.x||0));
   return ids;
@@ -565,10 +566,10 @@ function fbarHtml(s){const F=ui.filt,L=PREF.lang,base=rlist(s).filter(i=>regOK(i
   const chips=[...RORD.filter(r=>has(i=>C(i)[2]===r)).map(r=>chip('r',r,r)),
     ...['Alt','SP'].filter(v=>has(i=>C(i)[10]===v)).map(v=>chip('v',v,v==='Alt'?'Alt-Art':'SP-Version')),
     ...Object.keys(COL).filter(c=>has(i=>(C(i)[4]||'').includes(c))).map(c=>chip('c',c,`<i class="dot" style="background:${COL[c]}"></i>${CNAME[c]}`)),
-    ...['Leader','Character','Event','Stage'].filter(t=>has(i=>C(i)[3]===t)).map(t=>chip('t',t,t))].join('');
+    ...['Leader','Character','Event','Stage','DON!!'].filter(t=>has(i=>C(i)[3]===t)).map(t=>chip('t',t,t))].join('');
   const nf=F.v.length+F.r.length+F.c.length+F.t.length,shown=filtered(s);
   const d=ctNow(L),miss=shown.filter(i=>cnt(i)<=0);let sum=0,np=0;if(d)for(const i of miss){const x=d[i];if(x){sum+=x[0];np++}}
-  const sorts=[['no','Nummer'],['name','Name'],['price','Wert'],['chg','Wochenänderung']].filter(([k])=>k!=='chg'||L!=='c');
+  const sorts=[['no','Nummer'],['name','Name'],['rar','Seltenheit'],['chg','Wochenänderung']].filter(([k])=>k!=='chg'||L!=='c');
   return`<div class="fbar" id="fbar"><div class="fseg">${seg}</div>${chips?`<div class="fchips">${chips}</div>`:''}
   <div class="ffoot"><span>${nf||F.st!=='all'?`<b>${shown.length}</b> von ${base.length} · <button data-act="freset">zurücksetzen</button>`:`${base.length} Karten`}</span>
   <label class="fsort">Sortiert: <select id="fsort">${sorts.map(([k,l])=>`<option value="${k}" ${ui.sort===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
@@ -1171,7 +1172,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2247';
+const APPV='20261213-2252';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
