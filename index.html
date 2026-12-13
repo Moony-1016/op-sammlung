@@ -633,6 +633,7 @@ async function loadCT(id,L){
     ctId=id;box.innerHTML=ctHtml(CTC[k],L,bp);
   }catch(e){box.innerHTML=''}
 }
+const yyH=id=>{const h=PR&&PR.hj&&PR.hj[id];return h?PR.dates.map((d,k)=>[d,h[k]]).filter(x=>x[1]!=null):[]};
 const ctYY=id=>id&&CAT.cards[id]?CAT.cards[id][16]:null;let ctId='';
 function ctHtml(h,L,bp){
   const link=bp?`<div class="links" style="margin-top:8px"><a href="https://www.cardtrader.com/cards/${bp}" target="_blank" rel="noopener">CardTrader ↗</a></div>`:'';
@@ -642,7 +643,7 @@ function ctHtml(h,L,bp){
   if(!h.length)return head+`<div class="note">CardTrader hat für diese Karte auf ${LANG[L]} gerade kein Angebot in „Near Mint“.</div>`+link;
   const cur=h[h.length-1],p=cur.p,first=h.length>=2?h[0]:null;
   return head+devHead(p[1],first?first.p[1]:null,first?'seit '+dshort(first.day):'Verlauf startet heute')
-    +(h.length>=2?devChart(h.map(x=>[dshort(x.day),x.p[1]])):main?'<div class="note">Der Verlauf startet mit diesem Stand. Jeden Tag kommt automatisch ein Punkt dazu.</div>':'')
+    +(h.length>=2?devChart(h.map(x=>[dshort(x.day),x.p[1]])):main&&yyH(ctId).length>=2?'<div class="note" style="margin-top:8px">CardTrader sammelt erst seit '+dshort(h[0].day)+' – ab morgen erscheint hier der eigene Verlauf. Bis dahin der bisherige Verlauf von Yuyu-tei:</div>'+devChart(yyH(ctId).map(x=>[dshort(x[0]),x[1]])):main?'<div class="note">Der Verlauf startet mit diesem Stand. Jeden Tag kommt automatisch ein Punkt dazu.</div>':'')
     +`<div class="pg"><div><b>Marktwert</b>${fmtE(p[1])}</div><div><b>Ab (günstigstes)</b>${fmtE(p[0])}</div><div><b>Angebote</b>${p[2]}</div></div>`
     +`<div class="note">Aktuelle Angebotspreise auf CardTrader (${LANG[L]}, Near Mint, ohne gegradete Karten). Marktwert = mittleres der 5 günstigsten Angebote. Stand ${cur.day.split('-').reverse().join('.')}, wird täglich aktualisiert.${main&&ctYY(ctId)?` Zum Vergleich Yuyu-tei: ${fmtE(ctYY(ctId))}.`:''}</div>`+link;
 }
