@@ -486,10 +486,8 @@ function vSet(code){
   <div class="tools">
     ${seg('data-view',PREF.view,[['album','Album'],['list','Liste'],['grid','Raster']])}
     <button class="btn line" data-act="filter">Filter${nf>0?' ('+nf+')':''}</button>
-    <button class="btn ${ui.quick?'on':''}" data-act="quick">⚡ Schnell abhaken</button>
   </div>
   <label class="search in"><span aria-hidden="true">🔍</span><input id="cq" type="search" placeholder="In diesem Set suchen: Nami, SR, 045 …" value="${esc(ui.cq)}" autocomplete="off"></label>
-  ${ui.quick?`<div class="quick">Schnell-Modus (${LANG[PREF.lang]}): Jeder Tipp auf eine Karte zählt +1, nach 3 geht es zurück auf 0.</div>`:''}
   <div id="cards">${cardsHtml(ids)}</div>
   <div class="note" style="margin-top:18px">Kartenbilder: offizielle Kartenliste von Bandai. Preise: ${PREF.lang==='j'?'CardTrader-Marktwert (japanische Angebote), ersatzweise Yuyu-tei':PREF.lang==='c'?'keine Preisquelle für Chinesisch':'Cardmarket-Trend'}, Stand ${pdate()}.</div>`;
 }
@@ -881,7 +879,6 @@ document.addEventListener('click',e=>{
   if(d.scanmode){PREF.scanMode=d.scanmode;savePref();camStop();render();return}
   if(d.setlang){PREF.lang=d.setlang;savePref();render();return}
   if(d.card&&!t.closest('#sheet')){
-    if(ui.quick&&location.hash.startsWith('#set-')){const id=d.card,n=cnt(id);setCnt(id,PREF.lang,n>=3?0:n+1);render();return}
     openCard(d.card);return}
   if(d.tog){const id=d.tog;setCnt(id,PREF.lang,cnt(id)?0:1);render();return}
   if(d.st){const id=sid;setCnt(id,d.st,cnt(id,d.st)+(+d.d));openCard(id);return}
@@ -902,7 +899,7 @@ document.addEventListener('click',e=>{
     case'sendmanual':{sendScan(d.code);$('#manual').value='';$('#hits').innerHTML='';break}
     case'reset':ui.filt={st:'all',v:[],r:[],c:[],t:[]};ui.sort='no';openFilter();break;
     case'filter':openFilter();break;
-    case'quick':ui.quick=!ui.quick;render();break;
+    
     case'hidedone':PREF.hideDone=!PREF.hideDone;savePref();render();break;
     case'fav':{const i=S.fav.indexOf(sid);i<0?S.fav.unshift(sid):S.fav.splice(i,1);queueMeta();openCard(sid);break}
     case'todeck':{const dk=S.decks.find(x=>x.id===$('#dsel').value);if(dk){dk.cards[sid]=(dk.cards[sid]||0)+1;queueMeta();toast('Zu „'+dk.name+'“ hinzugefügt')}break}
