@@ -208,7 +208,7 @@ textarea{height:120px;padding:10px;font-size:13px}
 .note{font-size:12px;color:var(--mute);margin-top:8px}
 .fbar{margin-top:12px}
 .fseg{display:flex;background:var(--panel);border-radius:12px;padding:3px;gap:3px}
-.fseg button{flex:1;height:38px;border-radius:9px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:5px}
+.fseg button{flex:1 1 auto;white-space:nowrap;padding:0 8px;height:38px;border-radius:9px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:5px}
 .fseg button small{font-size:11px;font-weight:600;opacity:.7}.fseg button.on{background:var(--acc);color:var(--deep)}
 .fchips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}.fchips::-webkit-scrollbar{display:none}
 .fchips button{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px;white-space:nowrap}
@@ -560,7 +560,7 @@ function vSet(code){
 const CNAME={Red:'Rot',Green:'Grün',Blue:'Blau',Purple:'Lila',Black:'Schwarz',Yellow:'Gelb'};
 function fbarHtml(s){const F=ui.filt,L=PREF.lang,base=rlist(s).filter(i=>regOK(i));
   const n={all:base.length,have:base.filter(i=>cnt(i)>0).length,fav:base.filter(i=>S.fav.includes(i)).length};n.miss=n.all-n.have;
-  const seg=[['all','Alle'],['have','Habe'],['miss','Fehlt'],['fav','♥']].map(([k,l])=>`<button data-fk="st" data-fv="${k}" class="${F.st===k?'on':''}">${l}<small>${n[k]}</small></button>`).join('');
+  const seg=[['all','Alle'],['have','Im Besitz'],['miss','Offen'],['fav','♥']].map(([k,l])=>`<button data-fk="st" data-fv="${k}" class="${F.st===k?'on':''}">${l}<small>${n[k]}</small></button>`).join('');
   const has=(f)=>base.some(f),chip=(k,v,lab)=>`<button data-fk="${k}" data-fv="${esc(v)}" class="${F[k].includes(v)?'on':''}">${lab}</button>`;
   const chips=[...RORD.filter(r=>has(i=>C(i)[2]===r)).map(r=>chip('r',r,r)),
     ...['Alt','SP'].filter(v=>has(i=>C(i)[10]===v)).map(v=>chip('v',v,v==='Alt'?'Alt-Art':'SP-Version')),
@@ -810,7 +810,7 @@ function closeSheet(){$('#sheet').classList.add('hidden');document.body.style.ov
 function openFilter(){
   const f=ui.filt,g=(k,arr,lab=x=>x)=>arr.map(x=>`<button data-fk="${k}" data-fv="${esc(x)}" class="${(k==='st'?f.st===x:f[k].includes(x))?'on':''}">${lab(x)}</button>`).join('');
   $('#sheetIn').innerHTML=`<div class="grab"><button data-act="reset" aria-label="Zurücksetzen">↺</button><b>Filter & Sortierung</b><button data-act="close" aria-label="Schließen">✕</button></div>
-  <label class="f">Anzeigen</label><div class="fopts">${g('st',['all','have','miss','fav'],x=>({all:'Alle',have:'Habe ich',miss:'Fehlt',fav:'Favoriten'}[x]))}</div>
+  <label class="f">Anzeigen</label><div class="fopts">${g('st',['all','have','miss','fav'],x=>({all:'Alle',have:'Im Besitz',miss:'Offen',fav:'Favoriten'}[x]))}</div>
   <label class="f">Sortierung</label><div class="fopts">${['no','name','price','chg'].filter(x=>x!=='chg'||PREF.lang!=='c').map(x=>`<button data-sort="${x}" class="${ui.sort===x?'on':''}">${{no:'Nummer',name:'Name',price:'Wert',chg:'Wochenänderung'}[x]}</button>`).join('')}</div>
   <label class="f">Version</label><div class="fopts">${g('v',['Reg','Alt','SP'],vname)}</div>
   <label class="f">Seltenheit</label><div class="fopts">${g('r',RORD)}</div>
@@ -1171,7 +1171,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2241';
+const APPV='20261213-2247';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
