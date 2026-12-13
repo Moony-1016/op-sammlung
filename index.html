@@ -614,7 +614,7 @@ function listForm(mode){const l=S.lists.find(x=>x.id===ui.flist);const el=$('#lf
   el.innerHTML=`<div class="lform"><input id="lname" maxlength="30" placeholder="z. B. Wunschliste, Deck-Ideen" value="${mode==='rn'&&l?esc(l.n):''}"><button class="btn on" data-act="${mode==='rn'?'rnsave':'mklist'}">${mode==='rn'?'Speichern':'Anlegen'}</button></div>`;$('#lname').focus()}
 const inAny=id=>S.fav.includes(id)||S.lists.some(l=>l.ids.includes(id));
 function pickHtml(id){return`<div class="lpick"><b>In welche Liste?</b><div class="lpc"><button data-act="pfav" class="${S.fav.includes(id)?'on':''}">♥ Favoriten</button>${S.lists.map(l=>`<button data-tl="${l.id}" class="${l.ids.includes(id)?'on':''}">${esc(l.n)}</button>`).join('')}</div>
-  <div class="lform"><input id="pname" maxlength="30" placeholder="Neue Liste, z. B. Wunschliste"><button class="btn line" data-act="mklist2">Anlegen</button></div><div class="tools" style="margin-top:6px"><button class="btn on" data-act="pickdone">Fertig</button></div></div>`}
+  <div class="lform"><input id="pname" maxlength="30" placeholder="Neue Liste, z. B. Wunschliste"><button class="btn line" data-act="mklist2">Anlegen</button></div><div class="tools" style="margin-top:6px"><button class="btn on" data-act="pickdone">Fertig</button>${inAny(id)?'<button class="btn line" data-act="pickclear">Aus allen Listen entfernen</button>':''}</div><div class="note" style="margin-top:6px">Markierte Listen enthalten die Karte – antippen zum Entfernen.</div></div>`}
 function refreshLists(id){const p=$('#lpick');if(p&&p.innerHTML)p.innerHTML=pickHtml(id);const ls=$('.lsel');if(ls)ls.outerHTML=listChips(id);const h=$('#favh');if(h)h.textContent=inAny(id)?'♥':'♡'}
 function listChips(id){return`<div class="lsel"><span>Listen</span><button data-act="pfav" class="${S.fav.includes(id)?'on':''}">♥ Favoriten</button>${S.lists.map(l=>`<button data-tl="${l.id}" class="${l.ids.includes(id)?'on':''}">${esc(l.n)}</button>`).join('')}<button data-act="favpick" class="add">+ Liste</button></div>`}
 function deckRow(d){const ids=Object.keys(d.cards),t=ids.reduce((a,i)=>a+d.cards[i],0),h=ids.reduce((a,i)=>a+Math.min(d.cards[i],total(i)),0);
@@ -1141,7 +1141,10 @@ document.addEventListener('click',e=>{
     
     case'hidedone':PREF.hideDone=!PREF.hideDone;savePref();render();break;
     case'newlist':listForm('new');break;
-    case'favpick':{const p=$('#lpick');if(!p)break;p.innerHTML=p.innerHTML?'':pickHtml(sid);if(p.innerHTML){$('#sheet>div').scrollTop=0;if(t.classList.contains('add'))$('#pname')?.focus()}break}
+    case'favpick':{const p=$('#lpick');if(!p)break;
+      if(t.id==='favh'&&!p.innerHTML){const where=[...(S.fav.includes(sid)?['fav']:[]),...S.lists.filter(l=>l.ids.includes(sid)).map(l=>l.id)];
+        if(where.length===1){if(where[0]==='fav')S.fav.splice(S.fav.indexOf(sid),1);else{const l=S.lists.find(x=>x.id===where[0]);l.ids.splice(l.ids.indexOf(sid),1)}queueMeta();refreshLists(sid);toast('Aus „'+(where[0]==='fav'?'Favoriten':S.lists.find(x=>x.id===where[0]).n)+'“ entfernt');break}}p.innerHTML=p.innerHTML?'':pickHtml(sid);if(p.innerHTML){$('#sheet>div').scrollTop=0;if(t.classList.contains('add'))$('#pname')?.focus()}break}
+    case'pickclear':{const i=S.fav.indexOf(sid);if(i>=0)S.fav.splice(i,1);for(const l of S.lists){const k=l.ids.indexOf(sid);if(k>=0)l.ids.splice(k,1)}queueMeta();refreshLists(sid);const p=$('#lpick');if(p)p.innerHTML='';toast('Aus allen Listen entfernt');break}
     case'pickdone':{const p=$('#lpick');if(p)p.innerHTML='';break}
     case'pfav':{const i=S.fav.indexOf(sid);i<0?S.fav.unshift(sid):S.fav.splice(i,1);queueMeta();refreshLists(sid);toast(i<0?'Zu Favoriten hinzugefügt':'Aus Favoriten entfernt');break}
     case'mklist2':{const n=($('#pname')?.value||'').trim();if(!n){$('#pname')?.focus();break}const l={id:'l'+Date.now().toString(36),n:n.slice(0,30),ids:[sid]};S.lists.push(l);queueMeta();refreshLists(sid);toast('Liste „'+l.n+'“ angelegt');break}
@@ -1205,7 +1208,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2327';
+const APPV='20261213-2329';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
