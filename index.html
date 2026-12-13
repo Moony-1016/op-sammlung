@@ -142,6 +142,16 @@ nav a.on{color:var(--acc)}
 .grid button{text-align:left}
 .grid .no{font-size:11px;color:var(--mute);font-weight:700;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list{margin-top:14px;display:grid;gap:10px}
+.lgh,.lg{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:6px;align-items:center}
+.lgc{display:grid;grid-template-columns:66px 28px minmax(0,1fr) 66px;gap:8px;align-items:center;text-align:left;width:100%}
+.lgh{margin-top:12px;padding:0 4px 6px;border-bottom:1px solid var(--line)}.lgh button{font-size:11px;font-weight:700;color:var(--mute);text-align:left}.lgh button.on{color:var(--acc)}
+.lglist{gap:0!important;margin-top:0!important}.lg{padding:6px 4px;border-bottom:1px solid var(--line)}
+.lg .ci{width:28px;border-radius:3px}.lg.miss .lgc{opacity:.5}
+.lno{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--acc);font-weight:700}
+.lnm{min-width:0}.lnm b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lnm small{font-size:11px;color:var(--mute)}.lnm i{color:var(--acc);font-style:normal}
+.lpr{text-align:right;font-weight:700;font-size:13px}.lpr small{display:block;font-size:11px;font-weight:700}.lpr .up{color:#86dba0}.lpr .dn{color:#ff8f8f}
+.ladd{width:32px;height:32px;border-radius:50%;border:2px solid var(--acc);color:var(--acc);font-weight:800;font-size:18px;line-height:1;display:grid;place-items:center;position:relative}
+.ladd.on{background:var(--acc);color:var(--deep);font-size:15px}.ladd sup{position:absolute;top:-6px;right:-6px;background:var(--ink);color:var(--deep);border-radius:999px;font-size:10px;min-width:16px;height:16px;line-height:16px;padding:0 3px}
 .li{display:flex;gap:14px;align-items:center;background:var(--panel);border-radius:14px;border-left:4px solid var(--sea);padding:10px 14px 10px 10px}
 .li .ci{width:64px;flex:none}
 .li .grow{flex:1;text-align:left}
@@ -514,13 +524,13 @@ function albumHtml(ids){
   return`<div class="album" id="album">${pages.map(pg=>`<div class="page">${pg.map(slotHtml).join('')}</div>`).join('')}</div>
   <div class="pager"><button data-act="pgprev" aria-label="Vorherige Seite">‹</button><span id="pgnum">Seite 1 / ${pages.length}</span><button data-act="pgnext" aria-label="Nächste Seite">›</button></div>`;
 }
-function cardsHtml(ids){if(ids.length&&PREF.view==='album')return albumHtml(ids);return ids.length?(PREF.view==='grid'?`<div class="grid">${ids.map(cell).join('')}</div>`:`<div class="list">${ids.map(lrow).join('')}</div>`):'<div class="empty" style="margin-top:16px">Keine Karten gefunden.</div>'}
+function cardsHtml(ids){if(ids.length&&PREF.view==='album')return albumHtml(ids);return ids.length?(PREF.view==='grid'?`<div class="grid">${ids.map(cell).join('')}</div>`:`${lhead()}<div class="list lglist">${ids.map(lrow).join('')}</div>`):'<div class="empty" style="margin-top:16px">Keine Karten gefunden.</div>'}
 function cell(id){const c=C(id),n=cnt(id),fav=S.fav.includes(id);
   return`<button data-card="${id}" class="slotc gcell" aria-label="${esc(c[1])} ${c[0]}">${img(id,n?'':'miss')}${fav?'<span class="fv">♥</span>':''}${n?`<span class="cnt">${n}</span>`:''}</div><span class="plus" role="button" data-plus="${id}" aria-label="${esc(c[1])} ${c[0]} hinzufügen">+</span><div class="no">${c[0]} · ${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}</div></button>`}
-function lrow(id){const c=C(id),n=cnt(id),b=bestVal(id);
-  return`<div class="li"><button data-card="${id}" style="width:64px;flex:none">${img(id)}</div></button><button class="grow" data-card="${id}"><div class="nm">${esc(c[1])}${S.fav.includes(id)?' <span style="color:var(--acc)">♥</span>':''}</div>
-  <div class="chips">${dots(c[4])}<span class="chip">${c[2]}</span><span class="chip">${c[0]}</span>${c[10]!=='Reg'?`<span class="chip">${vname(c[10])}</span>`:''}${b?`<span class="chip">${fmtE(b.x)}</span>`:''}${wkChip(id)}</div></button>
-  <button class="check ${n?'on':''}" data-tog="${id}" aria-label="Abhaken">${n?(n>1?n:'✓'):''}</button></div>`}
+function lrow(id){const c=C(id),n=cnt(id),b=bestVal(id),w=wk(id),fav=S.fav.includes(id);
+  const wt=w!=null&&Math.abs(w)>=0.5?`<small class="${w>0?'up':'dn'}">${w>0?'▲':'▼'} ${Math.abs(w).toLocaleString('de-DE',{maximumFractionDigits:0})} %</small>`:'';
+  return`<div class="lg ${n?'':'miss'}"><button class="lgc" data-card="${id}"><span class="lno">${c[0]}</span>${img(id)}</div><span class="lnm"><b>${esc(c[1])}</b><small>${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}${fav?' · <i>♥</i>':''}</small></span><span class="lpr">${b?fmtE(b.x):'–'}${wt}</span></button><button class="ladd ${n?'on':''}" data-add="${id}" aria-label="${esc(c[1])} ${c[0]} hinzufügen">${n?'✓'+(n>1?`<sup>${n}</sup>`:''):'+'}</button></div>`}
+function lhead(){const a=k=>ui.sort===k?' on':'';return`<div class="lgh"><div class="lgc"><button class="${a('no')}" data-lsort="no">Nr.</button><span></span><button class="${a('name')}" data-lsort="name">Karte</button><button class="${a('price')}" data-lsort="price" style="text-align:right">Preis</button></div><span></span></div>`}
 function vFav(){const f=S.fav.filter(i=>CAT.cards[i]&&regOK(i));
   return`<h2>MEINE FAVORITEN <span class="n">${f.length}</span></h2>${f.length?`<div class="grid">${f.map(cell).join('')}</div>`:'<div class="empty">Noch keine Favoriten. Öffne eine Karte und tippe auf ♡.</div>'}`}
 function deckRow(d){const ids=Object.keys(d.cards),t=ids.reduce((a,i)=>a+d.cards[i],0),h=ids.reduce((a,i)=>a+Math.min(d.cards[i],total(i)),0);
@@ -885,6 +895,8 @@ document.addEventListener('click',e=>{
     if(!regOK(id,L)){toast('Diese Karte gibt es nicht auf '+LANG[L]);return}
     setCnt(id,L,cnt(id,L)+1);const b=pls.closest('button');if(b){b.outerHTML=b.classList.contains('gcell')?cell(id):slotHtml(id)}toast(C(id)[0]+' · '+LANG[L]+': '+cnt(id,L)+'×');return}
   const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;const sid=$('#sheet').dataset.id;
+  if(d.add){const id=d.add,L=PREF.lang;setCnt(id,L,cnt(id,L)+1);const row=t.closest('.lg');if(row)row.outerHTML=lrow(id);toast(C(id)[0]+' · '+LANG[L]+': '+cnt(id,L)+'×');return}
+  if(d.lsort){ui.sort=d.lsort;render();return}
   if(t.id==='back'){location.hash=d.to;return}
   if(d.jump){e.preventDefault();document.getElementById(d.jump)?.scrollIntoView({behavior:'smooth'});return}
   if(d.l){PREF.lang=d.l;savePref();render();return}
@@ -967,7 +979,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2019';
+const APPV='20261213-2038';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
