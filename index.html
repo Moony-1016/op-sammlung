@@ -148,11 +148,11 @@ nav a.on{color:var(--acc)}
 .li .nm{font-weight:700;font-size:17px}
 .li .chips{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .chip.up{color:#86dba0}.chip.down{color:#ff8f8f}
-.chart{background:var(--panel);border-radius:12px;padding:6px 6px 2px;margin-top:6px}
+.chart{background:var(--panel);border-radius:10px;padding:4px 4px 1px;margin-top:4px}
 .ptinfo:empty{display:none}
-.pfo{margin:2px 0 4px!important;gap:6px!important}.pfo button{height:30px!important;padding:0 12px!important;font-size:13px!important}
-.ctl{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:var(--acc);text-decoration:none}
-.ptab{padding:5px 12px!important;margin-top:6px!important;font-size:13px}.ptab summary{font-size:13px}
+.pfo{margin:0 0 2px!important;gap:5px!important}.pfo button{height:26px!important;padding:0 10px!important;font-size:12px!important}
+.ctl{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;color:var(--acc);text-decoration:none}
+.ptab{padding:3px 10px!important;margin-top:5px!important;font-size:12px}.ptab summary{font-size:12px}
 .chart svg{display:block;width:100%;height:auto}
 .mv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
 .mv:last-child{border:0}
@@ -161,9 +161,9 @@ nav a.on{color:var(--acc)}
 .mv .trk i{position:absolute;top:0;bottom:0;border-radius:7px}
 .mv .trk::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--line)}
 .mv .pc{text-align:right;font-weight:800;font-size:14px}
-.pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
-.pg div{background:var(--panel);border-radius:10px;padding:4px 8px;font-size:14px;font-weight:700}
-.pg b{display:block;font-size:10.5px;color:var(--mute);font-weight:700}
+.pg{display:flex!important;flex-wrap:wrap;gap:4px;margin-top:5px}
+.pg div{background:var(--panel);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
+.pg b{display:inline;font-size:11px;color:var(--mute);font-weight:600;margin-right:4px}
 .chip{background:var(--chip);border-radius:6px;padding:2px 8px;font-size:13px;font-weight:700}
 .check{width:44px;height:44px;border-radius:50%;border:2.5px solid var(--mute);display:grid;place-items:center;flex:none;font-weight:800}
 .check.on{background:var(--acc);border-color:var(--acc);color:var(--deep)}
@@ -606,7 +606,7 @@ function openCard(id){
   <div class="stats"><div><b>Kosten</b>${c[5]??'–'}</div><div><b>Power</b>${c[6]??'–'}</div><div><b>Counter</b>${c[7]??'–'}</div></div>
   <div class="note">${esc(c[8]?c[8]+' · ':'')}${esc(c[9])}</div><div class="note">Enthalten in: ${esc(sets.join(', '))}</div>
   <div style="display:none">${L==='c'?'Für chinesische Karten gibt es keine Preisquelle.':priceOf(id,L)!=null?`${L==='j'?'Yuyu-tei (japanisch, umgerechnet)':'Cardmarket-Trend'}: <b>${fmtE(priceOf(id,L))}</b> · Stand ${CAT.priceDate}`:'Kein Preis hinterlegt'}</div></div></div>
-  <h2 style="margin-top:18px">PREISENTWICKLUNG</h2>${priceBlock(id,L)}
+  <h2 style="margin-top:12px;font-size:19px">PREISENTWICKLUNG</h2>${priceBlock(id,L)}
   <div id="ctbox"></div>
   <div class="own">${ok?`<div class="o"><span>Anzahl auf ${LANG[L]}</span><button class="step" data-st="${L}" data-d="-1" aria-label="weniger">−</button><b>${cnt(id,L)}</b><button class="step" data-st="${L}" data-d="1" aria-label="mehr">+</button></div>`:`<div class="o"><span>Diese Karte gibt es nicht auf ${LANG[L]}.</span></div>`}</div>
   ${ok?`<div class="fields" style="grid-template-columns:1fr"><label class="f">Zustand (${LANG[L]})<select id="vz">${['',...Object.keys(ZST)].map(k=>`<option value="${k}" ${(((v.z||{})[L])||'')===k?'selected':''}>${k?ZST[k]+' ('+k+')':'– nicht angegeben –'}</option>`).join('')}</select></label></div>`:''}
@@ -645,14 +645,14 @@ const ctYY=id=>id&&CAT.cards[id]?CAT.cards[id][16]:null;let ctId='';
 function ctHtml(h,L,bp){
   const link=bp?`<a class="ctl" href="https://www.cardtrader.com/cards/${bp}" target="_blank" rel="noopener">Bei CardTrader ansehen ↗</a>`:'';
   const main=L==='j'&&CTJ&&h.length;
-  const head=main?'':'<h2 style="font-size:17px;margin-top:14px">CARDTRADER</h2>';
+  const head=main?'':'<h2 style="font-size:15px;margin-top:10px">CARDTRADER</h2>';
   if(!h.length&&L==='j')return'';
   if(!h.length)return head+`<div class="note">CardTrader hat für diese Karte auf ${LANG[L]} gerade kein Angebot in „Near Mint“.</div>`+link;
   const cur=h[h.length-1],p=cur.p,first=h.length>=2?h[0]:null;
   return head+devHead(p[1],first?first.p[1]:null,first?'seit '+dshort(first.day):'Marktwert')
     +(h.length>=2?devChart(h.map(x=>[dshort(x.day),x.p[1]])):main&&yyH(ctId).length>=2?'<div class="note" style="margin-top:4px;font-size:11px">Verlauf vorerst von Yuyu-tei – CardTrader sammelt seit '+dshort(h[0].day)+'</div>'+devChart(yyH(ctId).map(x=>[dshort(x[0]),x[1]])):'')
     +`<div class="pg" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b>Ab (günstigstes)</b>${fmtE(p[0])}</div><div><b>Angebote</b>${p[2]}</div></div>`
-    +`<div class="note" style="font-size:11px">CardTrader-Angebote (${LANG[L]}, Near Mint), Stand ${dshort(cur.day)}${main&&ctYY(ctId)?` · Yuyu-tei: ${fmtE(ctYY(ctId))}`:''}</div>`+link;
+    +`<div class="note" style="font-size:10.5px;margin-top:3px">CardTrader-Angebote (${LANG[L]}, Near Mint), Stand ${dshort(cur.day)}${main&&ctYY(ctId)?` · Yuyu-tei: ${fmtE(ctYY(ctId))}`:''}</div>`+link;
 }
 function lineChart(pts){
   pts=pts.filter(p=>p[1]!=null);if(pts.length<2)return'';
@@ -682,22 +682,22 @@ function histHtml(id,L){
 }
 function devChart(pts){
   if(pts.length<2)return'<div class="note">Für ein Diagramm braucht es mindestens zwei Preise. Jede Woche kommt automatisch einer dazu.</div>';
-  const W=340,H=150,pl=44,pr=12,pt=12,pb=24,vs=pts.map(p=>p[1]);let lo=Math.min(...vs),hi=Math.max(...vs);
+  const W=340,H=96,pl=42,pr=10,pt=8,pb=18,vs=pts.map(p=>p[1]);let lo=Math.min(...vs),hi=Math.max(...vs);
   if(hi-lo<hi*0.04){const m=(hi+lo)/2||1;lo=m*0.96;hi=m*1.04}const pad=(hi-lo)*0.12;lo=Math.max(0,lo-pad);hi+=pad;
   const x=i=>pl+i*(W-pl-pr)/(pts.length-1),y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
   const up=vs[vs.length-1]>=vs[0],col=up?'#86dba0':'#ff8f8f';
-  const ticks=[0,1,2].map(k=>lo+(hi-lo)*k/2);
+  const ticks=[lo,hi];
   const fmtA=v=>hi>=20?Math.round(v).toLocaleString('de-DE')+' €':v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
   const step=Math.max(1,Math.ceil(pts.length/5)),d=pts.map((p,i)=>`${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
   return`<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Preisentwicklung">
-  ${ticks.map(t=>`<line x1="${pl}" x2="${W-pr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${fmtA(t)}</text>`).join('')}
+  ${ticks.map(t=>`<line x1="${pl}" x2="${W-pr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end" font-size="10" fill="var(--mute)">${fmtA(t)}</text>`).join('')}
   <polygon points="${x(0)},${H-pb} ${d} ${x(pts.length-1)},${H-pb}" fill="${col}" opacity=".14"/>
-  <polyline points="${d}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-  ${pts.map((p,i)=>`${i%step===0||i===pts.length-1?`<text x="${x(i)}" y="${H-6}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" font-size="10.5" fill="var(--mute)">${esc(p[0])}</text>`:''}<circle cx="${x(i)}" cy="${y(p[1])}" r="4" fill="${col}"/><circle data-pt="${esc(p[0])}: ${fmtE(p[1])}" cx="${x(i)}" cy="${y(p[1])}" r="16" fill="transparent" style="cursor:pointer"/>`).join('')}
+  <polyline points="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  ${pts.map((p,i)=>`${i%step===0||i===pts.length-1?`<text x="${x(i)}" y="${H-4}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" font-size="10" fill="var(--mute)">${esc(p[0])}</text>`:''}<circle cx="${x(i)}" cy="${y(p[1])}" r="3" fill="${col}"/><circle data-pt="${esc(p[0])}: ${fmtE(p[1])}" cx="${x(i)}" cy="${y(p[1])}" r="16" fill="transparent" style="cursor:pointer"/>`).join('')}
   </svg><div class="note ptinfo" style="text-align:center;margin:0;min-height:0;font-weight:700;color:var(--ink)"></div></div>`;
 }
 function devHead(cur,from,label){const ch=from?((cur-from)/from*100):null;
-  return`<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px"><span style="font-size:23px;font-weight:800">${fmtE(cur)}</span>${ch!=null&&isFinite(ch)?`<span style="font-weight:800;color:${ch>=0?'#86dba0':'#ff8f8f'}">${ch>0?'▲ +':ch<0?'▼ ':''}${ch.toLocaleString('de-DE',{maximumFractionDigits:1})} %</span>`:''}<span class="note" style="margin:0">${label}</span></div>`}
+  return`<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px"><span style="font-size:19px;font-weight:800">${fmtE(cur)}</span>${ch!=null&&isFinite(ch)?`<span style="font-weight:800;color:${ch>=0?'#86dba0':'#ff8f8f'}">${ch>0?'▲ +':ch<0?'▼ ':''}${ch.toLocaleString('de-DE',{maximumFractionDigits:1})} %</span>`:''}<span class="note" style="margin:0">${label}</span></div>`}
 function histTable(h){if(!h.length)return'';const rows=h.map((x,k)=>[x[0],x[1],k?((x[1]-h[k-1][1])/h[k-1][1]*100):null]).reverse();
   return`<details class="box ptab"><summary style="font-weight:700;cursor:pointer">Werte als Tabelle</summary><table style="width:100%;border-collapse:collapse;font-size:15px;margin-top:6px"><thead><tr style="color:var(--mute);font-size:12px;text-align:left"><th style="padding:6px 0">Stand</th><th>Preis</th><th style="text-align:right">Veränderung</th></tr></thead>
   <tbody>${rows.map(r=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0">${r[0].split('-').reverse().join('.')}</td><td style="font-weight:700">${fmtE(r[1])}</td><td style="text-align:right;font-weight:700;color:${r[2]==null?'var(--mute)':r[2]>=0?'#86dba0':'#ff8f8f'}">${r[2]==null?'–':(r[2]>0?'+':'')+r[2].toLocaleString('de-DE',{maximumFractionDigits:1})+' %'}</td></tr>`).join('')}</tbody></table></details>`}
@@ -717,7 +717,7 @@ function priceBlock(id,L){
   return`<div class="fopts pfo"><button data-pmode="d" class="${wk_?'':'on'}">30 Tage</button><button data-pmode="w" class="${wk_?'on':''}">Wochen</button></div>
   ${devHead(c[12],pts.length>=2?pts[0][1]:null,wk_?(h.length>=2?'seit '+dshort(h[0][0]):'Cardmarket'):'ggü. Ø 30 Tage')}${devChart(pts)}
   <div class="pg"><div><b>Trend</b>${fmtE(c[12])}</div><div><b>Ab (günstigstes)</b>${m[0]!=null?fmtE(m[0]):'–'}</div><div><b>Woche</b>${wc(wk(id,'e'))}</div></div>
-  ${histTable(h)}<div class="note" style="font-size:11px">Cardmarket, Stand ${CAT.priceDate}.</div>`;
+  ${histTable(h)}<div class="note" style="font-size:10.5px;margin-top:3px">Cardmarket, Stand ${CAT.priceDate}.</div>`;
 }
 function closeSheet(){$('#sheet').classList.add('hidden');document.body.style.overflow='';render()}
 function openFilter(){
@@ -956,7 +956,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-1935';
+const APPV='20261213-2004';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
