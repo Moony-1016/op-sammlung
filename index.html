@@ -150,6 +150,8 @@ nav a.on{color:var(--acc)}
 .chip.up{color:#86dba0}.chip.down{color:#ff8f8f}
 .chart{background:var(--panel);border-radius:10px;padding:4px 4px 1px;margin-top:4px}
 .ptinfo:empty{display:none}
+.restbox{background:var(--panel);border-radius:12px;padding:8px 12px;margin-top:10px;font-size:13px;color:var(--ink)}.restbox span{color:var(--mute);font-size:12px}
+.set .meta .rs{margin-left:6px;color:var(--acc);font-weight:700}
 .pfo{margin:0 0 2px!important;gap:5px!important}.pfo button{height:26px!important;padding:0 10px!important;font-size:12px!important}
 .ctl{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;color:var(--acc);text-decoration:none}
 .ptab{padding:3px 10px!important;margin-top:5px!important;font-size:12px}.ptab summary{font-size:12px}
@@ -450,13 +452,14 @@ function setRows(){
     return`<section class="sg" id="g-${id}"><h3 class="gt">${label}<small>${rows.length} Sets${T?' · '+Math.round(H/T*100)+' %':''}</small></h3>
     ${rows.map(([s,p])=>{const all=rlist(s).filter(i=>regOK(i)).length||s.p.length;const pc=p.t?Math.round(p.h/p.t*100):0;
       return`<a class="set ${p.t&&p.h===p.t?'done':''}" href="#set-${s.c}"><div class="code">${codeParts(s.c)}</div>
-      <div class="info"><div class="nm">${esc(s.n)}</div><div class="meta"><span class="rg ${s.g?'':'off'}">Global</span><span class="rg ${s.a?'':'off'}">Asia</span>${all} Karten</div>
+      <div class="info"><div class="nm">${esc(s.n)}</div><div class="meta"><span class="rg ${s.g?'':'off'}">Global</span><span class="rg ${s.a?'':'off'}">Asia</span>${all} Karten${restShort(s,p)}</div>
       ${p.t?`<div class="bar"><i style="width:${pc}%"></i></div>`:''}</div>
       <div class="pc">${p.t?`${p.h}/${p.t}<small>${pc} %</small>`:`<small>nicht ${PREF.lang==='e'?'Global':'Asia'}</small>`}</div></a>`}).join('')}</section>`;
   }).join('');
   return out||'<div class="empty" style="margin-top:16px">Kein Set gefunden.</div>';
 }
 function vSets(){
+  if(!ctNow(PREF.lang))ctLoad(PREF.lang).then(()=>{const el=$('#slist');if(el&&location.hash==='#sets')el.innerHTML=setRows()});
   return`<div class="setshead"><div class="hello" style="margin:0;flex:1">Sets</div>${seg('data-setsview',PREF.setsView==='shelf'?'shelf':'list',[['list','Liste'],['shelf','Regal']])}</div>
   <label class="search"><span aria-hidden="true">🔍</span><input id="sq" type="search" placeholder="Set suchen: OP-05, Egghead, Luffy …" value="${esc(ui.sq)}" autocomplete="off"></label>
   <div class="jump">${GORD.map(([k,l,id])=>`<a href="#sets" data-jump="g-${id}">${id==='SP'?'Spezial':id==='P'?'Promo':id}</a>`).join('')}</div>
@@ -488,6 +491,7 @@ function vSet(code){
   const ids=filtered(s);const F=ui.filt,nf=F.v.length+F.r.length+F.c.length+F.t.length+(F.st!=='all'?1:0);
   return`<div class="shead"><div class="ring" style="--p:${pc}">${pc}%</div><div><h1>${esc(s.n)}</h1><div class="sub">${esc(s.c)} · ${LANG[PREF.lang]} · ${p.h} von ${p.t} Karten</div>${s.note?`<div class="sub">${esc(s.note)}</div>`:''}</div></div>
   <div class="rar">${rs}</div>
+  <div id="rest">${restHtml(s)}</div>
   <div class="tools">
     ${seg('data-view',PREF.view,[['album','Album'],['list','Liste'],['grid','Raster']])}
     <button class="btn line" data-act="filter">Filter${nf>0?' ('+nf+')':''}</button>
@@ -623,7 +627,8 @@ function openCard(id){
 // ---------- CardTrader (täglich per Supabase-Funktion gesammelt) ----------
 let CTBP=null;const CTC={};
 async function ctBp(id){
-  if(!CTBP){try{const m=await(await fetch('ctmap.json')).json();CTBP={};for(const e in m)for(const b in m[e])CTBP[m[e][b]]=b}catch(e){CTBP={}}}
+  CTBP=CTBP||{};if(id in CTBP)return CTBP[id];
+  try{const r=await fetch(`${SB_URL}/rest/v1/ct_map?select=bp&card=eq.${encodeURIComponent(id)}&limit=1`,{headers:{apikey:SB_KEY}});const a=r.ok?await r.json():[];CTBP[id]=a[0]?a[0].bp:null}catch(e){CTBP[id]=null}
   return CTBP[id];
 }
 async function loadCT(id,L){
@@ -631,17 +636,23 @@ async function loadCT(id,L){
   const k=id+'|'+L;
   try{
     if(!CTC[k]){
-      const r=await fetch(`${SB_URL}/rest/v1/ct_prices?select=day,p:data->${L}->${encodeURIComponent(id)}&order=day.desc&limit=90`,{headers:{apikey:SB_KEY}});
+      const r=await fetch(`${SB_URL}/rest/v1/ct_prices?select=day,p:data->${L}->${encodeURIComponent(id)},q:data->p->${L}->${encodeURIComponent(id)}&order=day.desc&limit=90`,{headers:{apikey:SB_KEY}});
       if(!r.ok)throw 0;
-      CTC[k]=(await r.json()).filter(x=>Array.isArray(x.p)).reverse();
+      const rows=await r.json();CTC[k]=rows.filter(x=>Array.isArray(x.p)).reverse();CTC[k].psa=rows.length&&Array.isArray(rows[0].q)?rows[0].q:null;
     }
     const bp=await ctBp(id);
     if($('#sheet').dataset.id!==id||PREF.lang!==L)return;
-    ctId=id;box.innerHTML=ctHtml(CTC[k],L,bp);
+    ctId=id;box.innerHTML=ctHtml(CTC[k],L,bp)+psaHtml(CTC[k].psa,L);
+    const vp=$('#vp');if(vp&&CTC[k].psa)vp.placeholder='CardTrader: ab '+fmtE(CTC[k].psa[0]);
   }catch(e){box.innerHTML=''}
 }
 const yyH=id=>{const h=PR&&PR.hj&&PR.hj[id];return h?PR.dates.map((d,k)=>[d,h[k]]).filter(x=>x[1]!=null):[]};
 const ctYY=id=>id&&CAT.cards[id]?CAT.cards[id][16]:null;let ctId='';
+function psaHtml(q,L){
+  if(!q)return'';
+  return`<h2 style="font-size:15px;margin-top:10px">PSA 10</h2><div class="pg"><div><b>Ab</b>${fmtE(q[0])}</div>${q[2]>1?`<div><b>Mittel</b>${fmtE(q[1])}</div>`:''}<div><b>Angebote</b>${q[2]}</div></div>
+  <div class="note" style="font-size:10.5px;margin-top:3px">Gegradete PSA-10-Angebote auf CardTrader (${LANG[L]}), erkannt an der Angebotsbeschreibung. Angebotspreise, keine Verkäufe.</div>`;
+}
 function ctHtml(h,L,bp){
   const link=bp?`<a class="ctl" href="https://www.cardtrader.com/cards/${bp}" target="_blank" rel="noopener">Bei CardTrader ansehen ↗</a>`:'';
   const main=L==='j'&&CTJ&&h.length;
@@ -956,13 +967,30 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2004';
+const APPV='20261213-2019';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
+// Neueste CardTrader-Preise je Sprache (für Set-Restkosten)
+const CTD={};const CTDP={};
+function ctLoad(L){
+  if(L==='j'&&CTJ)return Promise.resolve(CTJ);
+  if(CTD[L])return Promise.resolve(CTD[L]);
+  if(!CTDP[L])CTDP[L]=fetch(`${SB_URL}/rest/v1/ct_prices?select=day,d:data->${L}&order=day.desc&limit=1`,{headers:{apikey:SB_KEY}}).then(r=>r.ok?r.json():[]).then(a=>{CTD[L]=(a[0]&&a[0].d)||{};return CTD[L]}).catch(()=>{CTD[L]={};return CTD[L]});
+  return CTDP[L];
+}
+const ctNow=L=>L==='j'&&CTJ?CTJ:CTD[L];
+function rest(s,L=PREF.lang){const d=ctNow(L);if(!d)return null;const miss=prog(s,L).ids.filter(i=>cnt(i,L)<=0);let sum=0,no=0,rn=0,rsum=0;for(const i of miss){const x=d[i],reg=C(i)[10]==='Reg';if(reg)rn++;if(x){sum+=x[0];if(reg)rsum+=x[0]}else no++}return{n:miss.length,sum,no,rn,rsum}}
+function restHtml(s){
+  const L=PREF.lang,r=rest(s,L);
+  if(!r){ctLoad(L).then(()=>{const el=$('#rest');if(el&&location.hash==='#set-'+s.c)el.innerHTML=restHtml(s)});return'<div class="note">Restkosten werden geladen …</div>'}
+  if(!r.n)return'<div class="restbox">🏴‍☠️ Set komplett! Alle Karten auf '+LANG[L]+' gefunden.</div>';
+  return`<div class="restbox"><b>Noch ${r.n} Karte${r.n>1?'n':''}</b> · komplett ab <b>${fmtE(r.sum)}</b> bei CardTrader${r.no?` <span>(${r.no} ohne Angebot, nicht mitgerechnet)</span>`:''}${r.rn&&r.rn<r.n?`<br><span>Nur reguläre Karten (ohne Alt-Art/SP): ${r.rn} fehlen, ab ${fmtE(r.rsum)}</span>`:''}</div>`;
+}
+function restShort(s,p){const r=p.t?rest(s):null;return r&&r.n&&r.sum?`<span class="rs">Rest ab ${fmtE(r.sum)}</span>`:''}
 // ---------- load ----------
 (async()=>{
   try{
