@@ -1,4 +1,4 @@
-# OP Sammlung
+# Wanted: Cardhunt
 
 Sammler-App für das One Piece Card Game: Sets, Karten nach Sprache abhaken, Preise (Cardmarket, Yuyu-tei), Live-Scanner, Sync über Supabase.
 
