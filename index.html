@@ -578,7 +578,7 @@ function vProfil(){return`<h2>KONTO</h2><div class="box">${uid?`<div>Angemeldet 
   <div class="tools"><button class="btn on" data-act="copy">Sicherung kopieren</button></div>
   <label class="f" style="margin-top:12px">Sicherung einfügen<textarea id="imp" placeholder="Hier eine kopierte Sicherung einfügen"></textarea></label>
   <div class="tools"><button class="btn line" data-act="import">Sicherung laden</button></div></div>
-  <h2>ÜBER DIE DATEN</h2><div class="box note" style="margin-top:0">${CAT.sets.length} Sets und ${Object.keys(CAT.cards).length.toLocaleString('de-DE')} Kartenversionen, Stand ${CAT.priceDate}. Kartendaten und Bilder stammen aus den offiziellen Kartenlisten (Global und Asia), Englisch: Cardmarket-Trendpreise aus der öffentlichen Preisliste von Cardmarket. Japanisch: Verkaufspreise des japanischen Shops Yuyu-tei, umgerechnet mit dem EZB-Kurs vom ${CAT.priceDate} (1 € = ${String(CAT.jpRate).replace('.',',')} ¥). Für Chinesisch gibt es keine Preisquelle. Etwa drei Viertel der Karten haben einen Preis. PSA-10-Werte trägst du selbst ein; die Links führen zu Cardmarket und zu verkauften PSA-10-Angeboten bei eBay.</div>`}
+  <h2>ÜBER DIE DATEN</h2><div class="box note" style="margin-top:0">${CAT.sets.length} Sets und ${Object.keys(CAT.cards).length.toLocaleString('de-DE')} Kartenversionen, Stand ${CAT.priceDate}. Kartendaten und Bilder stammen aus den offiziellen Kartenlisten (Global und Asia), Englisch: Cardmarket-Trendpreise aus der öffentlichen Preisliste von Cardmarket. Japanisch: Verkaufspreise des japanischen Shops Yuyu-tei, umgerechnet mit dem EZB-Kurs vom ${CAT.priceDate} (1 € = ${String(CAT.jpRate).replace('.',',')} ¥). Zusätzlich holt die App täglich die aktuellen Angebotspreise von CardTrader (Englisch, Japanisch und Chinesisch, nur Near Mint, ohne gegradete Karten); sie stehen in der Kartenansicht unter „CardTrader“. Etwa drei Viertel der Karten haben einen Preis. PSA-10-Werte trägst du selbst ein; die Links führen zu Cardmarket und zu verkauften PSA-10-Angeboten bei eBay.</div>`}
 
 // ---------- card sheet ----------
 function openCard(id){
@@ -591,6 +591,7 @@ function openCard(id){
   <div class="note">${esc(c[8]?c[8]+' · ':'')}${esc(c[9])}</div><div class="note">Enthalten in: ${esc(sets.join(', '))}</div>
   <div style="display:none">${L==='c'?'Für chinesische Karten gibt es keine Preisquelle.':priceOf(id,L)!=null?`${L==='j'?'Yuyu-tei (japanisch, umgerechnet)':'Cardmarket-Trend'}: <b>${fmtE(priceOf(id,L))}</b> · Stand ${CAT.priceDate}`:'Kein Preis hinterlegt'}</div></div></div>
   <h2 style="margin-top:18px">PREISENTWICKLUNG</h2>${priceBlock(id,L)}
+  <div id="ctbox"></div>
   <div class="own">${ok?`<div class="o"><span>Anzahl auf ${LANG[L]}</span><button class="step" data-st="${L}" data-d="-1" aria-label="weniger">−</button><b>${cnt(id,L)}</b><button class="step" data-st="${L}" data-d="1" aria-label="mehr">+</button></div>`:`<div class="o"><span>Diese Karte gibt es nicht auf ${LANG[L]}.</span></div>`}</div>
   <div class="fields"><label class="f">Mein Wert (€)<input inputmode="decimal" id="vw" value="${esc(v.w||'')}" placeholder="z. B. 12,50"></label><label class="f">PSA 10 Wert (€)<input inputmode="decimal" id="vp" value="${esc(v.p||'')}" placeholder="z. B. 85"></label></div>
   <div class="links">
@@ -600,6 +601,37 @@ function openCard(id){
   </div>
   ${S.decks.length?`<div class="fields" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label class="f">Zum Deck<select id="dsel">${S.decks.map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></label><button class="btn on" data-act="todeck">+ Hinzufügen</button></div>`:''}`;
   $('#sheet').dataset.id=id;$('#sheet').classList.remove('hidden');document.body.style.overflow='hidden';
+  loadCT(id,L);
+}
+// ---------- CardTrader (täglich per Supabase-Funktion gesammelt) ----------
+let CTBP=null;const CTC={};
+async function ctBp(id){
+  if(!CTBP){try{const m=await(await fetch('ctmap.json')).json();CTBP={};for(const e in m)for(const b in m[e])CTBP[m[e][b]]=b}catch(e){CTBP={}}}
+  return CTBP[id];
+}
+async function loadCT(id,L){
+  const box=$('#ctbox');if(!box)return;
+  const k=id+'|'+L;
+  try{
+    if(!CTC[k]){
+      const r=await fetch(`${SB_URL}/rest/v1/ct_prices?select=day,p:data->${L}->${encodeURIComponent(id)}&order=day.desc&limit=90`,{headers:{apikey:SB_KEY}});
+      if(!r.ok)throw 0;
+      CTC[k]=(await r.json()).filter(x=>Array.isArray(x.p)).reverse();
+    }
+    const bp=await ctBp(id);
+    if($('#sheet').dataset.id!==id||PREF.lang!==L)return;
+    box.innerHTML=ctHtml(CTC[k],L,bp);
+  }catch(e){box.innerHTML=''}
+}
+function ctHtml(h,L,bp){
+  const link=bp?`<div class="links" style="margin-top:8px"><a href="https://www.cardtrader.com/cards/${bp}" target="_blank" rel="noopener">CardTrader ↗</a></div>`:'';
+  const head='<h2 style="font-size:18px;margin-top:18px">CARDTRADER</h2>';
+  if(!h.length)return head+`<div class="note">CardTrader hat für diese Karte auf ${LANG[L]} gerade kein Angebot in „Near Mint“.</div>`+link;
+  const cur=h[h.length-1],p=cur.p,first=h.length>=2?h[0]:null;
+  return head+devHead(p[1],first?first.p[1]:null,first?'seit '+dshort(first.day):'Verlauf startet heute')
+    +(h.length>=2?devChart(h.map(x=>[dshort(x.day),x.p[1]])):'')
+    +`<div class="pg"><div><b>Marktwert</b>${fmtE(p[1])}</div><div><b>Ab (günstigstes)</b>${fmtE(p[0])}</div><div><b>Angebote</b>${p[2]}</div></div>`
+    +`<div class="note">Aktuelle Angebotspreise auf CardTrader (${LANG[L]}, Near Mint, ohne gegradete Karten). Marktwert = mittleres der 5 günstigsten Angebote. Stand ${cur.day.split('-').reverse().join('.')}, wird täglich aktualisiert.</div>`+link;
 }
 function lineChart(pts){
   pts=pts.filter(p=>p[1]!=null);if(pts.length<2)return'';
@@ -641,7 +673,7 @@ function devChart(pts){
   <polygon points="${x(0)},${H-pb} ${d} ${x(pts.length-1)},${H-pb}" fill="${col}" opacity=".14"/>
   <polyline points="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
   ${pts.map((p,i)=>`${i%step===0||i===pts.length-1?`<text x="${x(i)}" y="${H-10}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" font-size="10.5" fill="var(--mute)">${esc(p[0])}</text>`:''}<circle cx="${x(i)}" cy="${y(p[1])}" r="5" fill="${col}"/><circle data-pt="${esc(p[0])}: ${fmtE(p[1])}" cx="${x(i)}" cy="${y(p[1])}" r="16" fill="transparent" style="cursor:pointer"/>`).join('')}
-  </svg><div class="note" id="ptinfo" style="text-align:center;margin:2px 0 4px">Tippe auf einen Punkt für den genauen Preis.</div></div>`;
+  </svg><div class="note ptinfo" style="text-align:center;margin:2px 0 4px">Tippe auf einen Punkt für den genauen Preis.</div></div>`;
 }
 function devHead(cur,from,label){const ch=from?((cur-from)/from*100):null;
   return`<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px"><span style="font-size:30px;font-weight:800">${fmtE(cur)}</span>${ch!=null&&isFinite(ch)?`<span style="font-weight:800;color:${ch>=0?'#86dba0':'#ff8f8f'}">${ch>0?'▲ +':ch<0?'▼ ':''}${ch.toLocaleString('de-DE',{maximumFractionDigits:1})} %</span>`:''}<span class="note" style="margin:0">${label}</span></div>`}
@@ -650,7 +682,7 @@ function histTable(h){if(!h.length)return'';const rows=h.map((x,k)=>[x[0],x[1],k
   <tbody>${rows.map(r=>`<tr style="border-top:1px solid var(--line)"><td style="padding:8px 0">${r[0].split('-').reverse().join('.')}</td><td style="font-weight:700">${fmtE(r[1])}</td><td style="text-align:right;font-weight:700;color:${r[2]==null?'var(--mute)':r[2]>=0?'#86dba0':'#ff8f8f'}">${r[2]==null?'–':(r[2]>0?'+':'')+r[2].toLocaleString('de-DE',{maximumFractionDigits:1})+' %'}</td></tr>`).join('')}</tbody></table></details>`}
 function priceBlock(id,L){
   const c=C(id),wc=w=>`<span style="color:${w==null?'inherit':w>=0?'#86dba0':'#ff8f8f'}">${w==null?'–':(w>0?'+':'')+w.toLocaleString('de-DE',{maximumFractionDigits:1})+' %'}</span>`;
-  if(L==='c')return'<div class="note">Für chinesische Karten gibt es keine Preisquelle. Trag unten deinen eigenen Wert ein.</div>';
+  if(L==='c')return'<div class="note">Cardmarket und Yuyu-tei führen keine chinesischen Preise. Angebote findest du unten bei CardTrader, sonst trag deinen eigenen Wert ein.</div>';
   if(L==='j'){const v=c[14];if(v==null)return'<div class="note">Für diese Karte hat Yuyu-tei keinen Preis.</div>';
     const h=hist(id,'j');
     return`${devHead(v,h.length>=2?h[0][1]:null,h.length>=2?'seit '+dshort(h[0][0]):'Yuyu-tei (Japan)')}${devChart(h.map(x=>[dshort(x[0]),x[1]]))}
@@ -814,7 +846,7 @@ addEventListener('hashchange',()=>{const h=location.hash;if(h!==lastHash){ui.qui
 
 // ---------- events ----------
 document.addEventListener('click',e=>{
-  const ptn=e.target.closest&&e.target.closest('[data-pt]');if(ptn){const el=$('#ptinfo');if(el)el.textContent=ptn.getAttribute('data-pt');return}
+  const ptn=e.target.closest&&e.target.closest('[data-pt]');if(ptn){const el=ptn.closest('.chart')&&ptn.closest('.chart').querySelector('.ptinfo');if(el)el.textContent=ptn.getAttribute('data-pt');return}
   const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;const sid=$('#sheet').dataset.id;
   if(t.id==='back'){location.hash=d.to;return}
   if(d.jump){e.preventDefault();document.getElementById(d.jump)?.scrollIntoView({behavior:'smooth'});return}
