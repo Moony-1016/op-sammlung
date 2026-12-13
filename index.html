@@ -429,11 +429,11 @@ const dots=col=>col.split('/').map(x=>`<i class="dot" style="background:${COL[x]
 const vname=v=>({Reg:'Regular',Alt:'Alternate',SP:'SP'}[v]);
 const fmt$=v=>v==null?'':'$'+v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtE=v=>v==null||v===''?'':Number(v).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
-const SRC={e:'Cardmarket',j:'CardTrader',c:''};
+const SRC={e:'Cardmarket',j:'CardTrader',c:'CardTrader'};
 let CTJ=null,CTJW=null,CTJD='',CTJWD='';// CardTrader JP: aktueller Stand und Stand ~1 Woche davor
-const pdate=(l=PREF.lang)=>l==='j'&&CTJD?CTJD.split('-').reverse().join('.'):CAT.priceDate;
+const pdate=(l=PREF.lang)=>l==='j'&&CTJD?CTJD.split('-').reverse().join('.'):l==='c'&&typeof CTDD!=='undefined'&&CTDD.c?CTDD.c.split('-').reverse().join('.'):CAT.priceDate;
 const jsrc=id=>CTJ&&CTJ[id]?'ct':'yy';
-const priceOf=(id,l=PREF.lang)=>l==='e'?C(id)[12]:l==='j'?C(id)[14]:null;
+const priceOf=(id,l=PREF.lang)=>l==='e'?C(id)[12]:l==='j'?C(id)[14]:(typeof CTD!=='undefined'&&CTD.c&&CTD.c[id]?CTD.c[id][1]:null);
 const dshort=d=>d.slice(8,10)+'.'+d.slice(5,7)+'.';
 const hist=(id,l=PREF.lang)=>{if(!PR||l==='c'||(l==='j'&&CTJ&&CTJ[id]))return[];const h=(l==='e'?PR.he:PR.hj)[id];if(!h)return[];return PR.dates.map((d,k)=>[d,h[k]]).filter(x=>x[1]!=null)};
 const wk=(id,l=PREF.lang)=>{if(l==='j'&&CTJ&&CTJ[id]){const a=CTJW&&CTJW[id];return a&&a[1]?(CTJ[id][1]-a[1])/a[1]*100:null}const h=hist(id,l);if(h.length>=2){const a=h[h.length-2][1],b=h[h.length-1][1];return a?(b-a)/a*100:null}if(l!=='e')return null;const m=C(id)[15];if(!m||!m[2]||!m[3])return null;return(m[2]-m[3])/m[3]*100};
@@ -474,7 +474,7 @@ function vStart(){
   <label class="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Luffy, OP01-001, Nami SEC …" value="${esc(ui.q)}" autocomplete="off"></label>
   <div id="res">${results()}</div>
   <div class="bento">
-    <div class="tile big"><div class="k">${PREF.lang==='c'?'Eigene Werte (Chinesisch)':'Wert auf '+LANG[PREF.lang]+' · '+SRC[PREF.lang]}</div><div class="v">${PREF.lang==='c'?(fmtE(eur)||'0,00 €'):(fmtE(mk)||'0,00 €')}</div><div class="k">${chg!=null&&Math.abs(chg)>=0.05?(chg>0?'▲ +':'▼ ')+chg.toLocaleString('de-DE',{maximumFractionDigits:1})+' % diese Woche':'Stand '+pdate()}</div></div>
+    <div class="tile big"><div class="k">${'Wert auf '+LANG[PREF.lang]+' · '+SRC[PREF.lang]}</div><div class="v">${fmtE(mk)||'0,00 €'}</div><div class="k">${chg!=null&&Math.abs(chg)>=0.05?(chg>0?'▲ +':'▼ ')+chg.toLocaleString('de-DE',{maximumFractionDigits:1})+' % diese Woche':'Stand '+pdate()}</div></div>
     <a class="tile" href="#sets"><div class="k">Karten (${LANG[PREF.lang]})</div><div class="v">${all.toLocaleString('de-DE')}</div><div class="k">${uniq.toLocaleString('de-DE')} verschiedene</div></a>
     <a class="tile" href="#sets"><div class="k">Sets komplett</div><div class="v">${done}</div><div class="k">von ${sp.length}</div></a>
     <div class="tile wide"><div class="k">Sprachen in der Sammlung</div><div class="lsplit">${['e','j','c'].map(l=>`<i style="width:${byL[l]/tot*100}%;background:${LC[l]}"></i>`).join('')}</div>
@@ -568,7 +568,7 @@ function vSet(code){
   <label class="search in"><span aria-hidden="true">🔍</span><input id="cq" type="search" placeholder="In diesem Set suchen: Nami, SR, 045 …" value="${esc(ui.cq)}" autocomplete="off"></label>
   ${fbarHtml(s)}
   <div id="cards">${cardsHtml(ids)}</div>
-  <div class="note" style="margin-top:18px">Kartenbilder: offizielle Kartenliste von Bandai. Preise: ${PREF.lang==='j'?'CardTrader-Marktwert (japanische Angebote), ersatzweise Yuyu-tei':PREF.lang==='c'?'keine Preisquelle für Chinesisch':'Cardmarket-Trend'}, Stand ${pdate()}.</div>`;
+  <div class="note" style="margin-top:18px">Kartenbilder: offizielle Kartenliste von Bandai. Preise: ${PREF.lang==='j'?'CardTrader-Marktwert (japanische Angebote), ersatzweise Yuyu-tei':PREF.lang==='c'?'CardTrader-Marktwert (chinesische Angebote)':'Cardmarket-Trend'}, Stand ${pdate()}.</div>`;
 }
 const CNAME={Red:'Rot',Green:'Grün',Blue:'Blau',Purple:'Lila',Black:'Schwarz',Yellow:'Gelb'};
 function fbarHtml(s){const F=ui.filt,L=PREF.lang,base=rlist(s).filter(i=>regOK(i));
@@ -1214,7 +1214,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2349';
+const APPV='20261213-2355';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
@@ -1222,11 +1222,11 @@ async function checkUpdate(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
 // Neueste CardTrader-Preise je Sprache (für Set-Restkosten)
-const CTD={};const CTDP={};
+const CTD={};const CTDP={};const CTDD={};
 function ctLoad(L){
   if(L==='j'&&CTJ)return Promise.resolve(CTJ);
   if(CTD[L])return Promise.resolve(CTD[L]);
-  if(!CTDP[L])CTDP[L]=fetch(`${SB_URL}/rest/v1/ct_prices?select=day,d:data->${L}&order=day.desc&limit=1`,{headers:{apikey:SB_KEY}}).then(r=>r.ok?r.json():[]).then(a=>{CTD[L]=(a[0]&&a[0].d)||{};return CTD[L]}).catch(()=>{CTD[L]={};return CTD[L]});
+  if(!CTDP[L])CTDP[L]=fetch(`${SB_URL}/rest/v1/ct_prices?select=day,d:data->${L}&order=day.desc&limit=1`,{headers:{apikey:SB_KEY}}).then(r=>r.ok?r.json():[]).then(a=>{CTD[L]=(a[0]&&a[0].d)||{};if(a[0])CTDD[L]=a[0].day;return CTD[L]}).catch(()=>{CTD[L]={};return CTD[L]});
   return CTDP[L];
 }
 const ctNow=L=>L==='j'&&CTJ?CTJ:CTD[L];
@@ -1244,7 +1244,7 @@ function restShort(s,p){const r=p.t?rest(s):null;return r&&r.n&&r.sum?`<span cla
     const r=await fetch('catalog.json?v='+APPV);CAT=await r.json();
     try{const q=await fetch('prices.json');if(q.ok){PR=await q.json();for(const id in CAT.cards){const c=CAT.cards[id],e=PR.e[id];c[12]=e?e[0]:null;c[15]=e?e.slice(1):null;c[14]=PR.j[id]??null}
       CAT.priceDate=PR.updated.split('-').reverse().join('.');CAT.jpRate=PR.rate}}catch(e){}
-    await loadCTJ();
+    await loadCTJ();ctLoad('c').then(()=>{if(PREF.lang==='c')softRender()});
     NOS=new Set(Object.values(CAT.cards).map(c=>c[0]));
     CNOK=new Set();for(const st of CAT.sets)if(st.a&&st.cn!==0)for(const i of (st.pa||st.p))CNOK.add(i);
     IMGN=Object.values(CAT.cards).reduce((m,c)=>c[13]?Math.max(m,c[13][0]*SPN+c[13][1]+1):m,0);
