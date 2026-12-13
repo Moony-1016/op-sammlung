@@ -150,6 +150,7 @@ nav a.on{color:var(--acc)}
 .lno{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--acc);font-weight:700}
 .lnm{min-width:0}.lnm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lnm small{font-size:11px;color:var(--mute)}.lnm i{color:var(--acc);font-style:normal}
 .lpr{text-align:right;font-weight:700;font-size:13px}.lpr small{display:block;font-size:11px;font-weight:700}.lpr .up{color:#86dba0}.lpr .dn{color:#ff8f8f}
+.gb{font-style:normal;font-weight:800;color:var(--acc)}
 .ladd{width:32px;height:32px;border-radius:50%;border:2px solid var(--acc);color:var(--acc);font-weight:800;font-size:18px;line-height:1;display:grid;place-items:center;position:relative}
 .ladd.on{background:var(--acc);color:var(--deep);font-size:15px}.ladd sup{position:absolute;top:-6px;right:-6px;background:var(--ink);color:var(--deep);border-radius:999px;font-size:10px;min-width:16px;height:16px;line-height:16px;padding:0 3px}
 .li{display:flex;gap:14px;align-items:center;background:var(--panel);border-radius:14px;border-left:4px solid var(--sea);padding:10px 14px 10px 10px}
@@ -404,7 +405,16 @@ const hist=(id,l=PREF.lang)=>{if(!PR||l==='c'||(l==='j'&&CTJ&&CTJ[id]))return[];
 const wk=(id,l=PREF.lang)=>{if(l==='j'&&CTJ&&CTJ[id]){const a=CTJW&&CTJW[id];return a&&a[1]?(CTJ[id][1]-a[1])/a[1]*100:null}const h=hist(id,l);if(h.length>=2){const a=h[h.length-2][1],b=h[h.length-1][1];return a?(b-a)/a*100:null}if(l!=='e')return null;const m=C(id)[15];if(!m||!m[2]||!m[3])return null;return(m[2]-m[3])/m[3]*100};
 const wkChip=id=>{const w=wk(id);if(w==null||Math.abs(w)<0.5)return'';return`<span class="chip ${w>0?'up':'down'}">${w>0?'▲':'▼'} ${Math.abs(w).toLocaleString('de-DE',{maximumFractionDigits:1})} %</span>`};
 const ZST={MT:'Mint',NM:'Near Mint',EX:'Excellent',GD:'Good',LP:'Light Played',PL:'Played',PO:'Poor'};
-function zstOf(v){v=(v||'').trim().toLowerCase().replace(/[_-]/g,' ');if(!v)return'';for(const k in ZST)if(v===k.toLowerCase()||v===ZST[k].toLowerCase())return k;if(/near|nm/.test(v))return'NM';if(/^m/.test(v))return'MT';if(/excel|^ex/.test(v))return'EX';if(/light|^lp/.test(v))return'LP';if(/^good|^gd/.test(v))return'GD';if(/played|^pl/.test(v))return'PL';if(/poor|^po/.test(v))return'PO';return''}
+const GRADERS=['PSA','BGS','CGC'],GRADES=['10','9.5','9','8.5','8','7.5','7','6.5','6','5.5','5','4.5','4','3.5','3','2.5','2','1.5','1'];
+const zParse=k=>{const m=/^(PSA|BGS|CGC) (\d+(?:\.5)?)$/.exec(k||'');return m?{g:m[1],n:m[2]}:null};
+const zlab=k=>ZST[k]||k||'';
+function zField(v,L){const k=((v.z||{})[L])||'',gr=zParse(k),sel=gr?'G:'+gr.g:k;
+  const opts=['',...Object.keys(ZST)].map(x=>`<option value="${x}" ${sel===x?'selected':''}>${x?ZST[x]+' ('+x+')':'– nicht angegeben –'}</option>`).join('')
+    +`<optgroup label="Gegradet">${GRADERS.map(g=>`<option value="G:${g}" ${sel==='G:'+g?'selected':''}>${g} (gegradet)</option>`).join('')}</optgroup>`;
+  const gs=gr?(gr.g==='PSA'?GRADES.filter(x=>!x.includes('.')||x==='1.5'):GRADES):[];
+  return`<div class="fields" id="zf" style="grid-template-columns:${gr?'1fr 1fr':'1fr'}"><label class="f">Zustand (${LANG[L]})<select id="vz">${opts}</select></label>${gr?`<label class="f">${gr.g}-Note<select id="vg">${gs.map(x=>`<option value="${x}" ${gr.n===x?'selected':''}>${gr.g} ${x.replace('.',',')}</option>`).join('')}</select></label>`:''}</div>`}
+function zstOf(v){const g=/\b(psa|bgs|cgc)\s*(10|[1-9](?:[.,]5)?)\b/i.exec(v||'');if(g)return g[1].toUpperCase()+' '+g[2].replace(',','.');
+  v=(v||'').trim().toLowerCase().replace(/[_-]/g,' ');if(!v)return'';for(const k in ZST)if(v===k.toLowerCase()||v===ZST[k].toLowerCase())return k;if(/near|nm/.test(v))return'NM';if(/^m/.test(v))return'MT';if(/excel|^ex/.test(v))return'EX';if(/light|^lp/.test(v))return'LP';if(/^good|^gd/.test(v))return'GD';if(/played|^pl/.test(v))return'PL';if(/poor|^po/.test(v))return'PO';return''}
 function bestVal(id){const v=S.val[id]||{};return v.p?{x:+v.p,l:'PSA 10',e:1}:v.w?{x:+v.w,l:'Mein Wert',e:1}:priceOf(id)!=null?{x:priceOf(id),l:SRC[PREF.lang],e:1}:null}
 const rlist=(set,l=PREF.lang)=>(l==='e'?set.pg:set.pa)||set.p;
 function prog(set,l=PREF.lang){const ids=rlist(set,l).filter(i=>regOK(i,l));return{t:ids.length,h:ids.filter(i=>cnt(i,l)>0).length,ids}}
@@ -539,8 +549,8 @@ function albumHtml(ids){
 function cardsHtml(ids){if(ids.length&&PREF.view==='album')return albumHtml(ids);return ids.length?(PREF.view==='grid'?`<div class="grid">${ids.map(cell).join('')}</div>`:`${lhead()}<div class="list lglist">${ids.map(lrow).join('')}</div>`):'<div class="empty" style="margin-top:16px">Keine Karten gefunden.</div>'}
 function cell(id){const c=C(id),n=cnt(id),fav=S.fav.includes(id);
   return`<button data-card="${id}" class="slotc gcell" aria-label="${esc(c[1])} ${c[0]}">${img(id,n?'':'miss')}${fav?'<span class="fv">♥</span>':''}${n?`<span class="cnt">${n}</span>`:''}</div><span class="plus" role="button" data-plus="${id}" aria-label="${esc(c[1])} ${c[0]} hinzufügen">+</span><div class="no">${c[0]} · ${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}</div></button>`}
-function lrow(id){const c=C(id),n=cnt(id),fav=S.fav.includes(id);
-  return`<div class="lg ${n?'':'miss'}"><button class="lgc" data-card="${id}"><span class="lno">${c[0]}</span>${img(id)}</div><span class="lnm"><b>${esc(c[1])}</b><small>${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}${fav?' · <i>♥</i>':''}</small></span></button><button class="ladd ${n?'on':''}" data-add="${id}" aria-label="${esc(c[1])} ${c[0]} hinzufügen">${n?'✓'+(n>1?`<sup>${n}</sup>`:''):'+'}</button></div>`}
+function lrow(id){const c=C(id),n=cnt(id),fav=S.fav.includes(id),gz=zParse(((S.val[id]||{}).z||{})[PREF.lang]);
+  return`<div class="lg ${n?'':'miss'}"><button class="lgc" data-card="${id}"><span class="lno">${c[0]}</span>${img(id)}</div><span class="lnm"><b>${esc(c[1])}</b><small>${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}${fav?' · <i>♥</i>':''}${gz?` · <i class="gb">${gz.g} ${gz.n.replace('.',',')}</i>`:''}</small></span></button><button class="ladd ${n?'on':''}" data-add="${id}" aria-label="${esc(c[1])} ${c[0]} hinzufügen">${n?'✓'+(n>1?`<sup>${n}</sup>`:''):'+'}</button></div>`}
 function lhead(){const a=k=>ui.sort===k?' on':'';return`<div class="lgh"><div class="lgc"><button class="${a('no')}" data-lsort="no">Nr.</button><span></span><button class="${a('name')}" data-lsort="name">Karte</button></div><span></span></div>`}
 function vFav(){const f=S.fav.filter(i=>CAT.cards[i]&&regOK(i));
   return`<h2>MEINE FAVORITEN <span class="n">${f.length}</span></h2>${f.length?`<div class="grid">${f.map(cell).join('')}</div>`:'<div class="empty">Noch keine Favoriten. Öffne eine Karte und tippe auf ♡.</div>'}`}
@@ -634,7 +644,7 @@ function openCard(id){
   <h2 style="margin-top:12px;font-size:19px">PREISENTWICKLUNG</h2>${priceBlock(id,L)}
   <div id="ctbox"></div>
   <div class="own">${ok?`<div class="o"><span>Anzahl auf ${LANG[L]}</span><button class="step" data-st="${L}" data-d="-1" aria-label="weniger">−</button><b>${cnt(id,L)}</b><button class="step" data-st="${L}" data-d="1" aria-label="mehr">+</button></div>`:`<div class="o"><span>Diese Karte gibt es nicht auf ${LANG[L]}.</span></div>`}</div>
-  ${ok?`<div class="fields" style="grid-template-columns:1fr"><label class="f">Zustand (${LANG[L]})<select id="vz">${['',...Object.keys(ZST)].map(k=>`<option value="${k}" ${(((v.z||{})[L])||'')===k?'selected':''}>${k?ZST[k]+' ('+k+')':'– nicht angegeben –'}</option>`).join('')}</select></label></div>`:''}
+  ${ok?zField(v,L):''}
   <div class="fields"><label class="f">Mein Wert (€)<input inputmode="decimal" id="vw" value="${esc(v.w||'')}" placeholder="z. B. 12,50"></label><label class="f">PSA 10 Wert (€)<input inputmode="decimal" id="vp" value="${esc(v.p||'')}" placeholder="z. B. 85"></label></div>
   <div class="links">
     <a href="https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=${encodeURIComponent(c[0])}" target="_blank" rel="noopener">Cardmarket ↗</a>
@@ -773,7 +783,7 @@ function csvExport(){
   const ids=new Set([...Object.keys(S.own),...S.fav,...Object.keys(S.val)]);
   for(const id of [...ids].sort()){if(!CAT.cards[id])continue;const c=C(id),v=S.val[id]||{},f=S.fav.includes(id)?'ja':'';
     const langs=Object.keys(S.own[id]||{});const base=[id,c[0],c[1],sets[id]||'',c[2],vname(c[10])];
-    const zz=l=>{const k=(v.z||{})[l];return k?ZST[k]:''};
+    const zz=l=>zlab((v.z||{})[l]);
     if(!langs.length)rows.push([...base,'','0','',v.w||'',v.p||'',f]);
     for(const l of langs)rows.push([...base,LCODE[l],S.own[id][l],zz(l),v.w||'',v.p||'',f])}
   const txt='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n');
@@ -1044,9 +1054,13 @@ document.addEventListener('input',e=>{
   if(e.target.id==='manual'){const c=normCode(e.target.value);if(c&&NOS.has(c)){if(PREF.scanMode==='remote'){$('#hits').innerHTML=`<button class="btn on" data-act="sendmanual" data-code="${c}">${c} ans andere Gerät senden</button>`}else{scanCode=c;showHits(c)}}else $('#hits').innerHTML='';return}
   if(e.target.id==='sq'){ui.sq=e.target.value;$('#slist').innerHTML=setRows();return}
   if(e.target.id==='cq'){ui.cq=e.target.value;const st=CAT.sets.find(x=>'#set-'+x.c===location.hash);if(st)$('#cards').innerHTML=cardsHtml(filtered(st));return}
-  if(e.target.id==='vz'){const id=$('#sheet').dataset.id,L=PREF.lang;const v={...(S.val[id]||{})};const z={...(v.z||{})};
-    if(e.target.value)z[L]=e.target.value;else delete z[L];if(Object.keys(z).length)v.z=z;else delete v.z;
-    if(Object.keys(v).length)S.val[id]=v;else delete S.val[id];queueMeta();return}
+  if(e.target.id==='vz'||e.target.id==='vg'){const id=$('#sheet').dataset.id,L=PREF.lang;const v={...(S.val[id]||{})};const z={...(v.z||{})};
+    let val=e.target.value;
+    if(e.target.id==='vg'){const gr=zParse(z[L]);val=(gr?gr.g:'PSA')+' '+val}
+    else if(val.startsWith('G:')){const g=val.slice(2),old=zParse(z[L]);val=g+' '+(old&&(g!=='PSA'||!old.n.includes('.')||old.n==='1.5')?old.n:'10')}
+    if(val)z[L]=val;else delete z[L];if(Object.keys(z).length)v.z=z;else delete v.z;
+    if(Object.keys(v).length)S.val[id]=v;else delete S.val[id];queueMeta();
+    const zf=$('#zf');if(zf)zf.outerHTML=zField(v,L);return}
   if(e.target.id==='vw'||e.target.id==='vp'){const id=$('#sheet').dataset.id;const v={...(S.val[id]||{})};const x=e.target.value.replace(',','.').replace(/[^\d.]/g,'');
     v[e.target.id==='vw'?'w':'p']=x;if(!v.w)delete v.w;if(!v.p)delete v.p;if(Object.keys(v).length)S.val[id]=v;else delete S.val[id];queueMeta()}
 });
@@ -1071,7 +1085,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2205';
+const APPV='20261213-2207';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
