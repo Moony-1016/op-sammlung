@@ -494,7 +494,7 @@ function results(){
   for(const id in CAT.cards){const c=CAT.cards[id];const hay=(c[1]+' '+c[0]+' '+c[2]+' '+c[4]+' '+vname(c[10])).toLowerCase();
     if(regOK(id)&&tok.every(t=>hay.includes(t))){out.push(id);if(out.length>=60)break}}
   if(!out.length)return'<div class="empty" style="margin-top:10px">Keine Karte gefunden.</div>';
-  return`<div class="grid">${out.map(cell).join('')}</div>`;
+  return`<div class="grid">${out.map(i=>cell(i)).join('')}</div>`;
 }
 const GORD=[['premium','Premium Booster','PRB'],['booster','Booster Packs','OP'],['extra','Extra Booster','EB'],['deck','Starter & Ultra Decks','ST'],['promo','Promo','P'],['special','Spezial','SP']];
 function shelfRows(){
@@ -597,7 +597,7 @@ function albumHtml(ids){
   return`<div class="album" id="album">${pages.map(pg=>`<div class="page">${pg.map(slotHtml).join('')}</div>`).join('')}</div>
   <div class="pager"><button data-act="pgprev" aria-label="Vorherige Seite">‹</button><span id="pgnum">Seite 1 / ${pages.length}</span><button data-act="pgnext" aria-label="Nächste Seite">›</button></div>`;
 }
-function cardsHtml(ids){if(ids.length&&PREF.view==='album')return albumHtml(ids);return ids.length?(PREF.view==='grid'?`<div class="grid">${ids.map(cell).join('')}</div>`:`${lhead()}<div class="list lglist">${ids.map(lrow).join('')}</div>`):'<div class="empty" style="margin-top:16px">Keine Karten gefunden.</div>'}
+function cardsHtml(ids){if(ids.length&&PREF.view==='album')return albumHtml(ids);return ids.length?(PREF.view==='grid'?`<div class="grid">${ids.map(i=>cell(i)).join('')}</div>`:`${lhead()}<div class="list lglist">${ids.map(lrow).join('')}</div>`):'<div class="empty" style="margin-top:16px">Keine Karten gefunden.</div>'}
 function cell(id,color){const c=C(id),n=cnt(id),fav=S.fav.includes(id);
   return`<button data-card="${id}" class="slotc gcell" aria-label="${esc(c[1])} ${c[0]}">${img(id,n||color?'':'miss')}${color&&n?'<b class="own">✓</b>':''}${fav?'<span class="fv">♥</span>':''}${n?`<span class="cnt">${n}</span>`:''}</div><span class="plus" role="button" data-plus="${id}" aria-label="${esc(c[1])} ${c[0]} hinzufügen">+</span><div class="no">${c[0]} · ${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}</div></button>`}
 function lrow(id){const c=C(id),n=cnt(id),fav=S.fav.includes(id),gz=zParse(((S.val[id]||{}).z||{})[PREF.lang]);
@@ -1208,7 +1208,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2329';
+const APPV='20261213-2334';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
