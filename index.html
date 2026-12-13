@@ -358,11 +358,14 @@ const dots=col=>col.split('/').map(x=>`<i class="dot" style="background:${COL[x]
 const vname=v=>({Reg:'Regular',Alt:'Alternate',SP:'SP'}[v]);
 const fmt$=v=>v==null?'':'$'+v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtE=v=>v==null||v===''?'':Number(v).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
-const SRC={e:'Cardmarket',j:'Yuyu-tei',c:''};
+const SRC={e:'Cardmarket',j:'CardTrader',c:''};
+let CTJ=null,CTJW=null,CTJD='',CTJWD='';// CardTrader JP: aktueller Stand und Stand ~1 Woche davor
+const pdate=(l=PREF.lang)=>l==='j'&&CTJD?CTJD.split('-').reverse().join('.'):CAT.priceDate;
+const jsrc=id=>CTJ&&CTJ[id]?'ct':'yy';
 const priceOf=(id,l=PREF.lang)=>l==='e'?C(id)[12]:l==='j'?C(id)[14]:null;
 const dshort=d=>d.slice(8,10)+'.'+d.slice(5,7)+'.';
-const hist=(id,l=PREF.lang)=>{if(!PR||l==='c')return[];const h=(l==='e'?PR.he:PR.hj)[id];if(!h)return[];return PR.dates.map((d,k)=>[d,h[k]]).filter(x=>x[1]!=null)};
-const wk=(id,l=PREF.lang)=>{const h=hist(id,l);if(h.length>=2){const a=h[h.length-2][1],b=h[h.length-1][1];return a?(b-a)/a*100:null}if(l!=='e')return null;const m=C(id)[15];if(!m||!m[2]||!m[3])return null;return(m[2]-m[3])/m[3]*100};
+const hist=(id,l=PREF.lang)=>{if(!PR||l==='c'||(l==='j'&&CTJ&&CTJ[id]))return[];const h=(l==='e'?PR.he:PR.hj)[id];if(!h)return[];return PR.dates.map((d,k)=>[d,h[k]]).filter(x=>x[1]!=null)};
+const wk=(id,l=PREF.lang)=>{if(l==='j'&&CTJ&&CTJ[id]){const a=CTJW&&CTJW[id];return a&&a[1]?(CTJ[id][1]-a[1])/a[1]*100:null}const h=hist(id,l);if(h.length>=2){const a=h[h.length-2][1],b=h[h.length-1][1];return a?(b-a)/a*100:null}if(l!=='e')return null;const m=C(id)[15];if(!m||!m[2]||!m[3])return null;return(m[2]-m[3])/m[3]*100};
 const wkChip=id=>{const w=wk(id);if(w==null||Math.abs(w)<0.5)return'';return`<span class="chip ${w>0?'up':'down'}">${w>0?'▲':'▼'} ${Math.abs(w).toLocaleString('de-DE',{maximumFractionDigits:1})} %</span>`};
 function bestVal(id){const v=S.val[id]||{};return v.p?{x:+v.p,l:'PSA 10',e:1}:v.w?{x:+v.w,l:'Mein Wert',e:1}:priceOf(id)!=null?{x:priceOf(id),l:SRC[PREF.lang],e:1}:null}
 const rlist=(set,l=PREF.lang)=>(l==='e'?set.pg:set.pa)||set.p;
@@ -387,7 +390,7 @@ function vStart(){
   <label class="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Luffy, OP01-001, Nami SEC …" value="${esc(ui.q)}" autocomplete="off"></label>
   <div id="res">${results()}</div>
   <div class="bento">
-    <div class="tile big"><div class="k">${PREF.lang==='c'?'Eigene Werte (Chinesisch)':'Wert auf '+LANG[PREF.lang]+' · '+SRC[PREF.lang]}</div><div class="v">${PREF.lang==='c'?(fmtE(eur)||'0,00 €'):(fmtE(mk)||'0,00 €')}</div><div class="k">${chg!=null&&Math.abs(chg)>=0.05?(chg>0?'▲ +':'▼ ')+chg.toLocaleString('de-DE',{maximumFractionDigits:1})+' % diese Woche':'Stand '+CAT.priceDate}</div></div>
+    <div class="tile big"><div class="k">${PREF.lang==='c'?'Eigene Werte (Chinesisch)':'Wert auf '+LANG[PREF.lang]+' · '+SRC[PREF.lang]}</div><div class="v">${PREF.lang==='c'?(fmtE(eur)||'0,00 €'):(fmtE(mk)||'0,00 €')}</div><div class="k">${chg!=null&&Math.abs(chg)>=0.05?(chg>0?'▲ +':'▼ ')+chg.toLocaleString('de-DE',{maximumFractionDigits:1})+' % diese Woche':'Stand '+pdate()}</div></div>
     <a class="tile" href="#sets"><div class="k">Karten (${LANG[PREF.lang]})</div><div class="v">${all.toLocaleString('de-DE')}</div><div class="k">${uniq.toLocaleString('de-DE')} verschiedene</div></a>
     <a class="tile" href="#sets"><div class="k">Sets komplett</div><div class="v">${done}</div><div class="k">von ${sp.length}</div></a>
     <div class="tile wide"><div class="k">Sprachen in der Sammlung</div><div class="lsplit">${['e','j','c'].map(l=>`<i style="width:${byL[l]/tot*100}%;background:${LC[l]}"></i>`).join('')}</div>
@@ -479,7 +482,7 @@ function vSet(code){
   <label class="search in"><span aria-hidden="true">🔍</span><input id="cq" type="search" placeholder="In diesem Set suchen: Nami, SR, 045 …" value="${esc(ui.cq)}" autocomplete="off"></label>
   ${ui.quick?`<div class="quick">Schnell-Modus (${LANG[PREF.lang]}): Jeder Tipp auf eine Karte zählt +1, nach 3 geht es zurück auf 0.</div>`:''}
   <div id="cards">${cardsHtml(ids)}</div>
-  <div class="note" style="margin-top:18px">Kartenbilder: offizielle Kartenliste von Bandai. Preise: ${PREF.lang==='j'?'Yuyu-tei (Japan), in Euro umgerechnet':PREF.lang==='c'?'keine Preisquelle für Chinesisch':'Cardmarket-Trend'}, Stand ${CAT.priceDate}.</div>`;
+  <div class="note" style="margin-top:18px">Kartenbilder: offizielle Kartenliste von Bandai. Preise: ${PREF.lang==='j'?'CardTrader-Marktwert (japanische Angebote), ersatzweise Yuyu-tei':PREF.lang==='c'?'keine Preisquelle für Chinesisch':'Cardmarket-Trend'}, Stand ${pdate()}.</div>`;
 }
 const ICO={album:'<path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 1-2-2zM13 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5z"/><path d="M7 7h1M7 10h1M16 7h1M16 10h1"/>',
  list:'<path d="M9 6h11M9 12h11M9 18h11"/><rect x="3" y="4.5" width="3" height="3" rx=".6"/><rect x="3" y="10.5" width="3" height="3" rx=".6"/><rect x="3" y="16.5" width="3" height="3" rx=".6"/>',
@@ -620,18 +623,21 @@ async function loadCT(id,L){
     }
     const bp=await ctBp(id);
     if($('#sheet').dataset.id!==id||PREF.lang!==L)return;
-    box.innerHTML=ctHtml(CTC[k],L,bp);
+    ctId=id;box.innerHTML=ctHtml(CTC[k],L,bp);
   }catch(e){box.innerHTML=''}
 }
+const ctYY=id=>id&&CAT.cards[id]?CAT.cards[id][16]:null;let ctId='';
 function ctHtml(h,L,bp){
   const link=bp?`<div class="links" style="margin-top:8px"><a href="https://www.cardtrader.com/cards/${bp}" target="_blank" rel="noopener">CardTrader ↗</a></div>`:'';
-  const head='<h2 style="font-size:18px;margin-top:18px">CARDTRADER</h2>';
+  const main=L==='j'&&CTJ&&h.length;
+  const head=main?'':'<h2 style="font-size:18px;margin-top:18px">CARDTRADER</h2>';
+  if(!h.length&&L==='j')return'';
   if(!h.length)return head+`<div class="note">CardTrader hat für diese Karte auf ${LANG[L]} gerade kein Angebot in „Near Mint“.</div>`+link;
   const cur=h[h.length-1],p=cur.p,first=h.length>=2?h[0]:null;
   return head+devHead(p[1],first?first.p[1]:null,first?'seit '+dshort(first.day):'Verlauf startet heute')
-    +(h.length>=2?devChart(h.map(x=>[dshort(x.day),x.p[1]])):'')
+    +(h.length>=2?devChart(h.map(x=>[dshort(x.day),x.p[1]])):main?'<div class="note">Der Verlauf startet mit diesem Stand. Jeden Tag kommt automatisch ein Punkt dazu.</div>':'')
     +`<div class="pg"><div><b>Marktwert</b>${fmtE(p[1])}</div><div><b>Ab (günstigstes)</b>${fmtE(p[0])}</div><div><b>Angebote</b>${p[2]}</div></div>`
-    +`<div class="note">Aktuelle Angebotspreise auf CardTrader (${LANG[L]}, Near Mint, ohne gegradete Karten). Marktwert = mittleres der 5 günstigsten Angebote. Stand ${cur.day.split('-').reverse().join('.')}, wird täglich aktualisiert.</div>`+link;
+    +`<div class="note">Aktuelle Angebotspreise auf CardTrader (${LANG[L]}, Near Mint, ohne gegradete Karten). Marktwert = mittleres der 5 günstigsten Angebote. Stand ${cur.day.split('-').reverse().join('.')}, wird täglich aktualisiert.${main&&ctYY(ctId)?` Zum Vergleich Yuyu-tei: ${fmtE(ctYY(ctId))}.`:''}</div>`+link;
 }
 function lineChart(pts){
   pts=pts.filter(p=>p[1]!=null);if(pts.length<2)return'';
@@ -645,11 +651,11 @@ function lineChart(pts){
 function movers(){
   if(PREF.lang==='c')return'';
   const xs=Object.keys(S.own).filter(i=>CAT.cards[i]&&cnt(i)&&wk(i)!=null).map(i=>[i,wk(i)]).sort((a,b)=>b[1]-a[1]);
-  if(!xs.length)return`<h2>KURSBEWEGUNGEN DER WOCHE</h2><div class="empty">${PREF.lang==='j'&&!(PR&&PR.dates.length>=2)?'Für japanische Karten erscheinen die Kursbewegungen nach der nächsten wöchentlichen Aktualisierung.':'Sobald du Karten abhakst, siehst du hier, welche steigen oder fallen.'}</div>`;
+  if(!xs.length)return`<h2>KURSBEWEGUNGEN DER WOCHE</h2><div class="empty">${PREF.lang==='j'&&!CTJW?'Für japanische Karten erscheinen die Kursbewegungen, sobald CardTrader-Preise von einer ganzen Woche vorliegen.':'Sobald du Karten abhakst, siehst du hier, welche steigen oder fallen.'}</div>`;
   const sel=xs.length>10?[...xs.slice(0,5),...xs.slice(-5)]:xs,mx=Math.max(...sel.map(x=>Math.abs(x[1])),1);
   return`<h2>KURSBEWEGUNGEN DER WOCHE</h2><div class="box">${sel.map(([i,w])=>{const pc=Math.min(50,Math.abs(w)/mx*50);
     return`<button class="mv" data-card="${i}"><span class="nm">${esc(C(i)[1])} <span style="color:var(--mute);font-weight:600">${C(i)[0]}</span></span><span class="trk"><i style="${w>=0?`left:50%;width:${pc}%;background:#86dba0`:`right:50%;width:${pc}%;background:#ff8f8f`}"></i></span><span class="pc" style="color:${w>=0?'#86dba0':'#ff8f8f'}">${w>0?'+':''}${w.toLocaleString('de-DE',{maximumFractionDigits:1})} %</span></button>`}).join('')}
-  <div class="note">${PR&&PR.dates.length>=2?'Veränderung seit der letzten wöchentlichen Aktualisierung':'Ø der letzten 7 Tage gegenüber Ø der letzten 30 Tage (Cardmarket)'}.</div></div>`;
+  <div class="note">${PREF.lang==='j'&&CTJW?'Veränderung des CardTrader-Marktwerts seit '+dshort(CTJWD):PR&&PR.dates.length>=2?'Veränderung seit der letzten wöchentlichen Aktualisierung':'Ø der letzten 7 Tage gegenüber Ø der letzten 30 Tage (Cardmarket)'}.</div></div>`;
 }
 function histHtml(id,L){
   const h=hist(id,L);if(!h.length)return'';
@@ -683,11 +689,12 @@ function histTable(h){if(!h.length)return'';const rows=h.map((x,k)=>[x[0],x[1],k
 function priceBlock(id,L){
   const c=C(id),wc=w=>`<span style="color:${w==null?'inherit':w>=0?'#86dba0':'#ff8f8f'}">${w==null?'–':(w>0?'+':'')+w.toLocaleString('de-DE',{maximumFractionDigits:1})+' %'}</span>`;
   if(L==='c')return'<div class="note">Cardmarket und Yuyu-tei führen keine chinesischen Preise. Angebote findest du unten bei CardTrader, sonst trag deinen eigenen Wert ein.</div>';
-  if(L==='j'){const v=c[14];if(v==null)return'<div class="note">Für diese Karte hat Yuyu-tei keinen Preis.</div>';
+  if(L==='j'&&jsrc(id)==='ct')return'';
+  if(L==='j'){const v=c[14];if(v==null)return'<div class="note">Für diese Karte gibt es weder bei CardTrader noch bei Yuyu-tei einen japanischen Preis.</div>';
     const h=hist(id,'j');
     return`${devHead(v,h.length>=2?h[0][1]:null,h.length>=2?'seit '+dshort(h[0][0]):'Yuyu-tei (Japan)')}${devChart(h.map(x=>[dshort(x[0]),x[1]]))}
     <div class="pg"><div><b>Yuyu-tei</b>${fmtE(v)}</div><div><b>in Yen</b>${(Math.round(v*CAT.jpRate/10)*10).toLocaleString('de-DE')} ¥</div><div><b>Woche</b>${wc(wk(id,'j'))}</div></div>
-    ${histTable(h)}<div class="note">Verkaufspreis des japanischen Shops Yuyu-tei, umgerechnet mit 1 € = ${String(CAT.jpRate).replace('.',',')} ¥. Stand ${CAT.priceDate}.</div>`}
+    ${histTable(h)}<div class="note">CardTrader hat für diese Karte gerade kein japanisches Angebot, darum ersatzweise der Verkaufspreis des japanischen Shops Yuyu-tei, umgerechnet mit 1 € = ${String(CAT.jpRate).replace('.',',')} ¥. Stand ${CAT.priceDate}.</div>`}
   const m=c[15];if(c[12]==null||!m)return'<div class="note">Für diese Karte gibt es keinen Cardmarket-Preis.</div>';
   const h=hist(id,'e');if(!ui.pmode)ui.pmode=h.length>=3?'w':'d';
   const dpts=[['Ø 30 T.',m[3]],['Ø 7 T.',m[2]],['gestern',m[1]],['Trend',c[12]]].filter(p=>p[1]!=null);
@@ -915,12 +922,25 @@ document.addEventListener('submit',async e=>{e.preventDefault();
     return}if(e.target.id==='newdeck'){const n=$('#dname').value.trim();if(!n)return;
   const id=Math.random().toString(36).slice(2,9);S.decks.push({id,name:n,cards:{}});queueMeta();location.hash='#deck-'+id}});
 
+// CardTrader-Preise für Japanisch laden (ersetzen Yuyu-tei, Yuyu-tei bleibt Ersatz)
+async function loadCTJ(){
+  try{
+    const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);
+    const g=q=>fetch(`${SB_URL}/rest/v1/ct_prices?${q}`,{headers:{apikey:SB_KEY},signal:ctl.signal}).then(r=>r.ok?r.json():[]);
+    const a=await g('select=day,j:data->j&order=day.desc&limit=1');if(!a.length||!a[0].j)return;
+    CTJ=a[0].j;CTJD=a[0].day;
+    const ago=new Date(new Date(CTJD).getTime()-6.5*864e5).toISOString().slice(0,10);
+    const b=await g(`select=day,j:data->j&day=lte.${ago}&order=day.desc&limit=1`);if(b.length&&b[0].j){CTJW=b[0].j;CTJWD=b[0].day}
+    for(const id in CAT.cards){const c=CAT.cards[id];c[16]=c[14];if(CTJ[id])c[14]=CTJ[id][1]}
+  }catch(e){CTJ=null}
+}
 // ---------- load ----------
 (async()=>{
   try{
     const r=await fetch('catalog.json');CAT=await r.json();
     try{const q=await fetch('prices.json');if(q.ok){PR=await q.json();for(const id in CAT.cards){const c=CAT.cards[id],e=PR.e[id];c[12]=e?e[0]:null;c[15]=e?e.slice(1):null;c[14]=PR.j[id]??null}
       CAT.priceDate=PR.updated.split('-').reverse().join('.');CAT.jpRate=PR.rate}}catch(e){}
+    await loadCTJ();
     NOS=new Set(Object.values(CAT.cards).map(c=>c[0]));
     IMGN=Object.values(CAT.cards).reduce((m,c)=>c[13]?Math.max(m,c[13][0]*SPN+c[13][1]+1):m,0);
     setSync('Verbinde …');lastHash=location.hash;render();
