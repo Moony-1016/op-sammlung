@@ -206,6 +206,17 @@ label.f{display:block;font-size:12px;font-weight:700;color:var(--mute)}
 label.f input,label.f select,textarea{display:block;width:100%;margin-top:4px;height:46px;border-radius:10px;border:1.5px solid var(--line);background:var(--deep);padding:0 12px;font-size:16px}
 textarea{height:120px;padding:10px;font-size:13px}
 .note{font-size:12px;color:var(--mute);margin-top:8px}
+.fbar{margin-top:12px}
+.fseg{display:flex;background:var(--panel);border-radius:12px;padding:3px;gap:3px}
+.fseg button{flex:1;height:38px;border-radius:9px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:5px}
+.fseg button small{font-size:11px;font-weight:600;opacity:.7}.fseg button.on{background:var(--acc);color:var(--deep)}
+.fchips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}.fchips::-webkit-scrollbar{display:none}
+.fchips button{flex:none;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.fchips button.on{background:var(--acc);color:var(--deep);border-color:var(--acc)}.fchips .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.ffoot{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin-top:4px;gap:8px}
+.ffoot b{color:var(--ink)}.ffoot button{color:var(--acc);font-weight:700;text-decoration:underline}
+.fsort select{background:transparent;border:0;color:var(--ink);font:inherit;font-weight:700;padding:2px 0}
+.bounty{margin-top:8px;font-size:13px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px}.bounty b{color:var(--acc);font-family:Bangers,sans-serif;letter-spacing:.04em;font-size:15px;font-weight:400}
 .fopts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
 .fopts button{height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);font-weight:700;font-size:14px}
 .fopts button.on{background:var(--acc);color:var(--deep);border-color:var(--acc)}
@@ -540,12 +551,29 @@ function vSet(code){
   <div id="rest">${restHtml(s)}</div>
   <div class="tools">
     ${seg('data-view',PREF.view,[['album','Album'],['list','Liste'],['grid','Raster']])}
-    <button class="btn line" data-act="filter">Filter${nf>0?' ('+nf+')':''}</button>
   </div>
   <label class="search in"><span aria-hidden="true">🔍</span><input id="cq" type="search" placeholder="In diesem Set suchen: Nami, SR, 045 …" value="${esc(ui.cq)}" autocomplete="off"></label>
+  ${fbarHtml(s)}
   <div id="cards">${cardsHtml(ids)}</div>
   <div class="note" style="margin-top:18px">Kartenbilder: offizielle Kartenliste von Bandai. Preise: ${PREF.lang==='j'?'CardTrader-Marktwert (japanische Angebote), ersatzweise Yuyu-tei':PREF.lang==='c'?'keine Preisquelle für Chinesisch':'Cardmarket-Trend'}, Stand ${pdate()}.</div>`;
 }
+const CNAME={Red:'Rot',Green:'Grün',Blue:'Blau',Purple:'Lila',Black:'Schwarz',Yellow:'Gelb'};
+function fbarHtml(s){const F=ui.filt,L=PREF.lang,base=rlist(s).filter(i=>regOK(i));
+  const n={all:base.length,have:base.filter(i=>cnt(i)>0).length,fav:base.filter(i=>S.fav.includes(i)).length};n.miss=n.all-n.have;
+  const seg=[['all','Alle'],['have','Habe'],['miss','Fehlt'],['fav','♥']].map(([k,l])=>`<button data-fk="st" data-fv="${k}" class="${F.st===k?'on':''}">${l}<small>${n[k]}</small></button>`).join('');
+  const has=(f)=>base.some(f),chip=(k,v,lab)=>`<button data-fk="${k}" data-fv="${esc(v)}" class="${F[k].includes(v)?'on':''}">${lab}</button>`;
+  const chips=[...RORD.filter(r=>has(i=>C(i)[2]===r)).map(r=>chip('r',r,r)),
+    ...['Alt','SP'].filter(v=>has(i=>C(i)[10]===v)).map(v=>chip('v',v,v==='Alt'?'Alt-Art':'SP-Version')),
+    ...Object.keys(COL).filter(c=>has(i=>(C(i)[4]||'').includes(c))).map(c=>chip('c',c,`<i class="dot" style="background:${COL[c]}"></i>${CNAME[c]}`)),
+    ...['Leader','Character','Event','Stage'].filter(t=>has(i=>C(i)[3]===t)).map(t=>chip('t',t,t))].join('');
+  const nf=F.v.length+F.r.length+F.c.length+F.t.length,shown=filtered(s);
+  const d=ctNow(L),miss=shown.filter(i=>cnt(i)<=0);let sum=0,np=0;if(d)for(const i of miss){const x=d[i];if(x){sum+=x[0];np++}}
+  const sorts=[['no','Nummer'],['name','Name'],['price','Wert'],['chg','Wochenänderung']].filter(([k])=>k!=='chg'||L!=='c');
+  return`<div class="fbar" id="fbar"><div class="fseg">${seg}</div>${chips?`<div class="fchips">${chips}</div>`:''}
+  <div class="ffoot"><span>${nf||F.st!=='all'?`<b>${shown.length}</b> von ${base.length} · <button data-act="freset">zurücksetzen</button>`:`${base.length} Karten`}</span>
+  <label class="fsort">Sortiert: <select id="fsort">${sorts.map(([k,l])=>`<option value="${k}" ${ui.sort===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
+  ${miss.length&&d?`<div class="bounty"><b>Kopfgeld</b> · ${miss.length} ${miss.length===1?'Karte':'Karten'} gesucht${np?` · ab ${fmtE(sum)}`:''}${miss.length-np?` <small>(${miss.length-np} ohne Angebot)</small>`:''}</div>`:''}</div>`}
+function refreshSet(){const st=CAT.sets.find(x=>'#set-'+x.c===location.hash);if(!st)return;const fb=$('#fbar');if(fb)fb.outerHTML=fbarHtml(st);const cd=$('#cards');if(cd)cd.innerHTML=cardsHtml(filtered(st))}
 const ICO={album:'<path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 1-2-2zM13 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5z"/><path d="M7 7h1M7 10h1M16 7h1M16 10h1"/>',
  list:'<path d="M9 6h11M9 12h11M9 18h11"/><rect x="3" y="4.5" width="3" height="3" rx=".6"/><rect x="3" y="10.5" width="3" height="3" rx=".6"/><rect x="3" y="16.5" width="3" height="3" rx=".6"/>',
  grid:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/>',
@@ -1061,7 +1089,7 @@ document.addEventListener('click',e=>{
     openCard(d.card);return}
   if(d.tog){const id=d.tog;setCnt(id,PREF.lang,cnt(id)?0:1);render();return}
   if(d.st){const id=sid;setCnt(id,d.st,cnt(id,d.st)+(+d.d));openCard(id);return}
-  if(d.fk){const f=ui.filt;if(d.fk==='st')f.st=d.fv;else{const a=f[d.fk],i=a.indexOf(d.fv);i<0?a.push(d.fv):a.splice(i,1)}openFilter();return}
+  if(d.fk){const f=ui.filt;if(d.fk==='st')f.st=f.st===d.fv&&d.fv!=='all'?'all':d.fv;else{const a=f[d.fk],i=a.indexOf(d.fv);i<0?a.push(d.fv):a.splice(i,1)}if($('#fbar'))refreshSet();else openFilter();return}
   if(d.sort){ui.sort=d.sort;openFilter();return}
   if(d.dk){const dk=S.decks.find(x=>'#deck-'+x.id===location.hash);if(!dk)return;dk.cards[d.dk]=(dk.cards[d.dk]||0)+(+d.d);if(dk.cards[d.dk]<=0)delete dk.cards[d.dk];queueMeta();render();return}
   switch(d.act){
@@ -1083,6 +1111,7 @@ document.addEventListener('click',e=>{
     case'add1':{const id=d.id;setCnt(id,PREF.lang,cnt(id)+1);toast(C(id)[1]+' +1 ('+LANG[PREF.lang]+')');if(location.hash==='#empfang')renderRecv();else{const h=$('#hits');if(h&&shown)h.innerHTML=hitsHtml(shown);else showHits(scanCode)}break}
     case'recvdone':{const id=+d.id;RECV=RECV.filter(r=>r.id!==id);renderRecv();sb&&sb.from('scan_events').delete().eq('id',id).then(()=>{});break}
     case'sendmanual':{sendScan(d.code);$('#manual').value='';$('#hits').innerHTML='';break}
+    case'freset':ui.filt={st:'all',v:[],r:[],c:[],t:[]};refreshSet();break;
     case'reset':ui.filt={st:'all',v:[],r:[],c:[],t:[]};ui.sort='no';openFilter();break;
     case'filter':openFilter();break;
     
@@ -1109,7 +1138,8 @@ document.addEventListener('input',e=>{
   if(e.target.id==='q'){ui.q=e.target.value;$('#res').innerHTML=results();return}
   if(e.target.id==='manual'){const c=normCode(e.target.value);if(c&&NOS.has(c)){const ids=Object.keys(CAT.cards).filter(i=>C(i)[0]===c);$('#mhits').innerHTML=`<div class="scur"><div class="sub2" style="margin-top:0">${c} · ${esc(C(ids[0])[1])}</div><div class="lglist">${ids.map(lrow).join('')}</div></div>`}else $('#mhits').innerHTML='';return}
   if(e.target.id==='sq'){ui.sq=e.target.value;$('#slist').innerHTML=setRows();return}
-  if(e.target.id==='cq'){ui.cq=e.target.value;const st=CAT.sets.find(x=>'#set-'+x.c===location.hash);if(st)$('#cards').innerHTML=cardsHtml(filtered(st));return}
+  if(e.target.id==='fsort'){ui.sort=e.target.value;refreshSet();return}
+  if(e.target.id==='cq'){ui.cq=e.target.value;refreshSet();return}
   if(e.target.id==='vz'||e.target.id==='vg'){const id=$('#sheet').dataset.id,L=PREF.lang;const v={...(S.val[id]||{})};const z={...(v.z||{})};
     let val=e.target.value;
     if(e.target.id==='vg'){const gr=zParse(z[L]);val=(gr?gr.g:'PSA')+' '+val}
@@ -1141,7 +1171,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2237';
+const APPV='20261213-2241';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
