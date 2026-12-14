@@ -429,14 +429,14 @@ const dots=col=>col.split('/').map(x=>`<i class="dot" style="background:${COL[x]
 const vname=v=>({Reg:'Regular',Alt:'Alternate',SP:'SP'}[v]);
 const fmt$=v=>v==null?'':'$'+v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtE=v=>v==null||v===''?'':Number(v).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
-const SRC={e:'Cardmarket',j:'CardTrader',c:'CardTrader'};
-let CTJ=null,CTJW=null,CTJD='',CTJWD='';// CardTrader JP: aktueller Stand und Stand ~1 Woche davor
-const pdate=(l=PREF.lang)=>l==='j'&&CTJD?CTJD.split('-').reverse().join('.'):l==='c'&&typeof CTDD!=='undefined'&&CTDD.c?CTDD.c.split('-').reverse().join('.'):CAT.priceDate;
+const SRC={e:'CardTrader',j:'CardTrader',c:'CardTrader'};
+let CTJ=null,CTJW=null,CTJD='',CTJWD='',CTE=null,CTEW=null,CTED='',CTEWD='';// CardTrader JP: aktueller Stand und Stand ~1 Woche davor
+const pdate=(l=PREF.lang)=>l==='e'&&CTED?CTED.split('-').reverse().join('.'):l==='j'&&CTJD?CTJD.split('-').reverse().join('.'):l==='c'&&typeof CTDD!=='undefined'&&CTDD.c?CTDD.c.split('-').reverse().join('.'):CAT.priceDate;
 const jsrc=id=>CTJ&&CTJ[id]?'ct':'yy';
-const priceOf=(id,l=PREF.lang)=>l==='e'?C(id)[12]:l==='j'?C(id)[14]:(typeof CTD!=='undefined'&&CTD.c&&CTD.c[id]?CTD.c[id][1]:null);
+const priceOf=(id,l=PREF.lang)=>l==='e'?(CTE&&CTE[id]?CTE[id][1]:C(id)[12]):l==='j'?C(id)[14]:(typeof CTD!=='undefined'&&CTD.c&&CTD.c[id]?CTD.c[id][1]:null);
 const dshort=d=>d.slice(8,10)+'.'+d.slice(5,7)+'.';
 const hist=(id,l=PREF.lang)=>{if(!PR||l==='c'||(l==='j'&&CTJ&&CTJ[id]))return[];const h=(l==='e'?PR.he:PR.hj)[id];if(!h)return[];return PR.dates.map((d,k)=>[d,h[k]]).filter(x=>x[1]!=null)};
-const wk=(id,l=PREF.lang)=>{if(l==='j'&&CTJ&&CTJ[id]){const a=CTJW&&CTJW[id];return a&&a[1]?(CTJ[id][1]-a[1])/a[1]*100:null}const h=hist(id,l);if(h.length>=2){const a=h[h.length-2][1],b=h[h.length-1][1];return a?(b-a)/a*100:null}if(l!=='e')return null;const m=C(id)[15];if(!m||!m[2]||!m[3])return null;return(m[2]-m[3])/m[3]*100};
+const wk=(id,l=PREF.lang)=>{if(l==='j'&&CTJ&&CTJ[id]){const a=CTJW&&CTJW[id];return a&&a[1]?(CTJ[id][1]-a[1])/a[1]*100:null}if(l==='e'&&CTE&&CTE[id]&&CTEW){const a=CTEW[id];return a&&a[1]?(CTE[id][1]-a[1])/a[1]*100:null}const h=hist(id,l);if(h.length>=2){const a=h[h.length-2][1],b=h[h.length-1][1];return a?(b-a)/a*100:null}if(l!=='e')return null;const m=C(id)[15];if(!m||!m[2]||!m[3])return null;return(m[2]-m[3])/m[3]*100};
 const wkChip=id=>{const w=wk(id);if(w==null||Math.abs(w)<0.5)return'';return`<span class="chip ${w>0?'up':'down'}">${w>0?'▲':'▼'} ${Math.abs(w).toLocaleString('de-DE',{maximumFractionDigits:1})} %</span>`};
 const ZST={MT:'Mint',NM:'Near Mint',EX:'Excellent',GD:'Good',LP:'Light Played',PL:'Played',PO:'Poor'};
 const GRADERS=['PSA','BGS','CGC'],GRADES=['10','9.5','9','8.5','8','7.5','7','6.5','6','5.5','5','4.5','4','3.5','3','2.5','2','1.5','1'];
@@ -480,7 +480,7 @@ function vStart(){
   <label class="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Luffy, OP01-001, Nami SEC …" value="${esc(ui.q)}" autocomplete="off"></label>
   <div id="res">${results()}</div>
   <div class="bento">
-    <div class="tile big"><div class="k">${'Wert auf '+LANG[PREF.lang]+' · '+SRC[PREF.lang]}</div><div class="v">${fmtE(mk)||'0,00 €'}</div>${psaN?`<div class="k">inkl. ${psaN}× PSA 10 zum CardTrader-PSA-10-Preis</div>`:''}<div class="k">${chg!=null&&Math.abs(chg)>=0.05?(chg>0?'▲ +':'▼ ')+chg.toLocaleString('de-DE',{maximumFractionDigits:1})+' % diese Woche':'Stand '+pdate()}</div></div>
+    <div class="tile big"><div class="k">${'Wert auf '+LANG[PREF.lang]+' · '+SRC[PREF.lang]}</div><div class="v">${fmtE(mk)||'0,00 €'}</div>${psaN?`<div class="k">inkl. ${psaN}× PSA 10 zum CardTrader-PSA-10-Preis</div>`:''}<div class="k" style="font-size:10px;margin-top:3px">Angebotspreise der Verkäufer – der Wert kann etwas höher ausfallen als bei echten Verkäufen.</div><div class="k">${chg!=null&&Math.abs(chg)>=0.05?(chg>0?'▲ +':'▼ ')+chg.toLocaleString('de-DE',{maximumFractionDigits:1})+' % diese Woche':'Stand '+pdate()}</div></div>
     <a class="tile" href="#sets"><div class="k">Karten (${LANG[PREF.lang]})</div><div class="v">${all.toLocaleString('de-DE')}</div><div class="k">${uniq.toLocaleString('de-DE')} verschiedene</div></a>
     <a class="tile" href="#sets"><div class="k">Sets komplett</div><div class="v">${done}</div><div class="k">von ${sp.length}</div></a>
     <div class="tile wide"><div class="k">Sprachen in der Sammlung</div><div class="lsplit">${['e','j','c'].map(l=>`<i style="width:${byL[l]/tot*100}%;background:${LC[l]}"></i>`).join('')}</div>
@@ -574,7 +574,7 @@ function vSet(code){
   <label class="search in"><span aria-hidden="true">🔍</span><input id="cq" type="search" placeholder="In diesem Set suchen: Nami, SR, 045 …" value="${esc(ui.cq)}" autocomplete="off"></label>
   ${fbarHtml(s)}
   <div id="cards">${cardsHtml(ids)}</div>
-  <div class="note" style="margin-top:18px">Kartenbilder: offizielle Kartenliste von Bandai. Preise: ${PREF.lang==='j'?'CardTrader-Marktwert (japanische Angebote), ersatzweise Yuyu-tei':PREF.lang==='c'?'CardTrader-Marktwert (chinesische Angebote)':'Cardmarket-Trend'}, Stand ${pdate()}.</div>`;
+  <div class="note" style="margin-top:18px">Kartenbilder: offizielle Kartenliste von Bandai. Preise: CardTrader-Marktwert (${PREF.lang==='j'?'japanische Angebote, ersatzweise Yuyu-tei':PREF.lang==='c'?'chinesische Angebote':'englische Angebote, ersatzweise Cardmarket-Trend'}) – Angebotspreise der Verkäufer, keine Verkaufspreise. Stand ${pdate()}.</div>`;
 }
 const CNAME={Red:'Rot',Green:'Grün',Blue:'Blau',Purple:'Lila',Black:'Schwarz',Yellow:'Gelb'};
 function fbarHtml(s){const F=ui.filt,L=PREF.lang,base=rlist(s).filter(i=>regOK(i));
@@ -691,7 +691,7 @@ function vProfil(){return`<h2>KONTO</h2><div class="box">${uid?`<div>Angemeldet 
   <div class="tools"><button class="btn on" data-act="copy">Sicherung kopieren</button></div>
   <label class="f" style="margin-top:12px">Sicherung einfügen<textarea id="imp" placeholder="Hier eine kopierte Sicherung einfügen"></textarea></label>
   <div class="tools"><button class="btn line" data-act="import">Sicherung laden</button></div></div>
-  <h2>ÜBER DIE DATEN</h2><div class="box note" style="margin-top:0">${CAT.sets.length} Sets und ${Object.keys(CAT.cards).length.toLocaleString('de-DE')} Kartenversionen, Stand ${CAT.priceDate}. Kartendaten und Bilder stammen aus den offiziellen Kartenlisten (Global und Asia), Englisch: Cardmarket-Trendpreise aus der öffentlichen Preisliste von Cardmarket. Japanisch: täglicher CardTrader-Marktwert der japanischen Angebote; nur wenn CardTrader keins hat, der Verkaufspreis des japanischen Shops Yuyu-tei, umgerechnet mit dem EZB-Kurs vom ${CAT.priceDate} (1 € = ${String(CAT.jpRate).replace('.',',')} ¥). Zusätzlich holt die App täglich die aktuellen Angebotspreise von CardTrader (Englisch, Japanisch und Chinesisch, nur Near Mint, ohne gegradete Karten); sie stehen in der Kartenansicht unter „CardTrader“. Etwa drei Viertel der Karten haben einen Preis. PSA-10-Werte trägst du selbst ein; die Links führen zu Cardmarket und zu verkauften PSA-10-Angeboten bei eBay.</div>`}
+  <h2>ÜBER DIE DATEN</h2><div class="box note" style="margin-top:0">${CAT.sets.length} Sets und ${Object.keys(CAT.cards).length.toLocaleString('de-DE')} Kartenversionen, Stand ${CAT.priceDate}. Kartendaten und Bilder stammen aus den offiziellen Kartenlisten (Global und Asia). Preise: täglicher CardTrader-Marktwert für Englisch, Japanisch und Chinesisch (Mittel der 5 günstigsten Angebote in Near Mint, ohne gegradete Karten). Das sind Angebotspreise der Verkäufer, keine Verkaufspreise – der Sammlungswert kann deshalb etwas höher ausfallen als bei echten Verkäufen. Hat CardTrader für eine Karte kein Angebot, gilt bei Englisch der Cardmarket-Trend (wöchentlich), bei Japanisch der Preis des Shops Yuyu-tei, umgerechnet mit dem EZB-Kurs vom ${CAT.priceDate} (1 € = ${String(CAT.jpRate).replace('.',',')} ¥). Etwa drei Viertel der Karten haben einen Preis. PSA-10-Werte trägst du selbst ein; die Links führen zu Cardmarket und zu verkauften PSA-10-Angeboten bei eBay.</div>`}
 
 // ---------- card sheet ----------
 function openCard(id){
@@ -740,6 +740,7 @@ async function loadCT(id,L){
     const vp=$('#vp');if(vp&&CTC[k].psa)vp.placeholder='CardTrader: ab '+fmtE(CTC[k].psa[0]);
   }catch(e){box.innerHTML=''}
 }
+const cmH=id=>{const h=PR&&PR.he&&PR.he[id];return h?PR.dates.map((d,k)=>[d,h[k]]).filter(x=>x[1]!=null):[]};
 const yyH=id=>{const h=PR&&PR.hj&&PR.hj[id];return h?PR.dates.map((d,k)=>[d,h[k]]).filter(x=>x[1]!=null):[]};
 const ctYY=id=>id&&CAT.cards[id]?CAT.cards[id][16]:null;let ctId='';
 function psaHtml(q,L){
@@ -749,15 +750,16 @@ function psaHtml(q,L){
 }
 function ctHtml(h,L,bp){
   const link=bp?`<a class="ctl" href="https://www.cardtrader.com/cards/${bp}" target="_blank" rel="noopener">Bei CardTrader ansehen ↗</a>`:'';
-  const main=L==='j'&&CTJ&&h.length;
+  const main=((L==='j'&&CTJ)||(L==='e'&&CTE&&CTE[ctId]))&&h.length;
+  const fb=L==='j'?yyH(ctId):cmH(ctId),fbn=L==='j'?'Yuyu-tei':'Cardmarket';
   const head=main?'':'<h2 style="font-size:15px;margin-top:10px">CARDTRADER</h2>';
   if(!h.length&&L==='j')return'';
   if(!h.length)return head+`<div class="note">CardTrader hat für diese Karte auf ${LANG[L]} gerade kein Angebot in „Near Mint“.</div>`+link;
   const cur=h[h.length-1],p=cur.p,first=h.length>=2?h[0]:null;
   return head+devHead(p[1],first?first.p[1]:null,first?'seit '+dshort(first.day):'Marktwert')
-    +(h.length>=2?devChart(h.map(x=>[dshort(x.day),x.p[1]])):main&&yyH(ctId).length>=2?'<div class="note" style="margin-top:4px;font-size:11px">Verlauf vorerst von Yuyu-tei – CardTrader sammelt seit '+dshort(h[0].day)+'</div>'+devChart(yyH(ctId).map(x=>[dshort(x[0]),x[1]])):'')
+    +(h.length>=2?devChart(h.map(x=>[dshort(x.day),x.p[1]])):main&&fb.length>=2?'<div class="note" style="margin-top:4px;font-size:11px">Verlauf vorerst von '+fbn+' – CardTrader sammelt seit '+dshort(h[0].day)+'</div>'+devChart(fb.map(x=>[dshort(x[0]),x[1]])):'')
     +`<div class="pg" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b>Ab (günstigstes)</b>${fmtE(p[0])}</div><div><b>Angebote</b>${p[2]}</div></div>`
-    +`<div class="note" style="font-size:10.5px;margin-top:3px">CardTrader-Angebote (${LANG[L]}, Near Mint), Stand ${dshort(cur.day)}${main&&ctYY(ctId)?` · Yuyu-tei: ${fmtE(ctYY(ctId))}`:''}</div>`+link;
+    +`<div class="note" style="font-size:10.5px;margin-top:3px">Angebotspreise der Verkäufer auf CardTrader (${LANG[L]}, Near Mint) – keine Verkaufspreise, oft etwas höher. Stand ${dshort(cur.day)}${main&&L==='j'&&ctYY(ctId)?` · Yuyu-tei: ${fmtE(ctYY(ctId))}`:''}${main&&L==='e'&&C(ctId)[12]!=null?` · Cardmarket-Trend: ${fmtE(C(ctId)[12])}`:''}</div>`+link;
 }
 function lineChart(pts){
   pts=pts.filter(p=>p[1]!=null);if(pts.length<2)return'';
@@ -775,7 +777,7 @@ function movers(){
   const sel=xs.length>10?[...xs.slice(0,5),...xs.slice(-5)]:xs,mx=Math.max(...sel.map(x=>Math.abs(x[1])),1);
   return`<h2>KURSBEWEGUNGEN DER WOCHE</h2><div class="box">${sel.map(([i,w])=>{const pc=Math.min(50,Math.abs(w)/mx*50);
     return`<button class="mv" data-card="${i}"><span class="nm">${esc(C(i)[1])} <span style="color:var(--mute);font-weight:600">${C(i)[0]}</span></span><span class="trk"><i style="${w>=0?`left:50%;width:${pc}%;background:#86dba0`:`right:50%;width:${pc}%;background:#ff8f8f`}"></i></span><span class="pc" style="color:${w>=0?'#86dba0':'#ff8f8f'}">${w>0?'+':''}${w.toLocaleString('de-DE',{maximumFractionDigits:1})} %</span></button>`}).join('')}
-  <div class="note">${PREF.lang==='j'&&CTJW?'Veränderung des CardTrader-Marktwerts seit '+dshort(CTJWD):PR&&PR.dates.length>=2?'Veränderung seit der letzten wöchentlichen Aktualisierung':'Ø der letzten 7 Tage gegenüber Ø der letzten 30 Tage (Cardmarket)'}.</div></div>`;
+  <div class="note">${PREF.lang==='j'&&CTJW?'Veränderung des CardTrader-Marktwerts seit '+dshort(CTJWD):PREF.lang==='e'&&CTEW?'Veränderung des CardTrader-Marktwerts seit '+dshort(CTEWD):PR&&PR.dates.length>=2?'Veränderung seit der letzten wöchentlichen Aktualisierung':'Ø der letzten 7 Tage gegenüber Ø der letzten 30 Tage (Cardmarket)'}.</div></div>`;
 }
 function histHtml(id,L){
   const h=hist(id,L);if(!h.length)return'';
@@ -810,6 +812,7 @@ function priceBlock(id,L){
   const c=C(id),wc=w=>`<span style="color:${w==null?'inherit':w>=0?'#86dba0':'#ff8f8f'}">${w==null?'–':(w>0?'+':'')+w.toLocaleString('de-DE',{maximumFractionDigits:1})+' %'}</span>`;
   if(L==='c')return'<div class="note">Cardmarket und Yuyu-tei führen keine chinesischen Preise. Angebote findest du unten bei CardTrader, sonst trag deinen eigenen Wert ein.</div>';
   if(L==='j'&&jsrc(id)==='ct')return'';
+  if(L==='e'&&CTE&&CTE[id])return'';
   if(L==='j'){const v=c[14];if(v==null)return'<div class="note">Für diese Karte gibt es weder bei CardTrader noch bei Yuyu-tei einen japanischen Preis.</div>';
     const h=hist(id,'j');
     return`${devHead(v,h.length>=2?h[0][1]:null,h.length>=2?'seit '+dshort(h[0][0]):'Yuyu-tei (Japan)')}${devChart(h.map(x=>[dshort(x[0]),x[1]]))}
@@ -1172,15 +1175,15 @@ async function loadCTJ(){
   try{
     const ctl=new AbortController();setTimeout(()=>ctl.abort(),6000);
     const g=q=>fetch(`${SB_URL}/rest/v1/ct_prices?${q}`,{headers:{apikey:SB_KEY},signal:ctl.signal}).then(r=>r.ok?r.json():[]);
-    const a=await g('select=day,j:data->j&order=day.desc&limit=1');if(!a.length||!a[0].j)return;
-    CTJ=a[0].j;CTJD=a[0].day;
+    const a=await g('select=day,j:data->j,e:data->e&order=day.desc&limit=1');if(!a.length||!a[0].j)return;
+    CTJ=a[0].j;CTJD=a[0].day;if(a[0].e&&Object.keys(a[0].e).length>1000){CTE=a[0].e;CTED=a[0].day}
     const ago=new Date(new Date(CTJD).getTime()-6.5*864e5).toISOString().slice(0,10);
-    const b=await g(`select=day,j:data->j&day=lte.${ago}&order=day.desc&limit=1`);if(b.length&&b[0].j){CTJW=b[0].j;CTJWD=b[0].day}
+    const b=await g(`select=day,j:data->j,e:data->e&day=lte.${ago}&order=day.desc&limit=1`);if(b.length&&b[0].j){CTJW=b[0].j;CTJWD=b[0].day;if(CTE&&b[0].e){CTEW=b[0].e;CTEWD=b[0].day}}
     for(const id in CAT.cards){const c=CAT.cards[id];c[16]=c[14];if(CTJ[id])c[14]=CTJ[id][1]}
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261214-1613';
+const APPV='20261214-1751';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
@@ -1193,11 +1196,12 @@ function ctLoadP(L){if(CTP[L])return Promise.resolve(CTP[L]);if(!CTPP[L])CTPP[L]
 function psa10Copies(id,L=PREF.lang){const t=cnt(id,L);return zList(S.val[id],L).slice(0,t).filter(x=>x==='PSA 10').length}
 function ctLoad(L){
   if(L==='j'&&CTJ)return Promise.resolve(CTJ);
+  if(L==='e'&&CTE)return Promise.resolve(CTE);
   if(CTD[L])return Promise.resolve(CTD[L]);
   if(!CTDP[L])CTDP[L]=fetch(`${SB_URL}/rest/v1/ct_prices?select=day,d:data->${L}&order=day.desc&limit=1`,{headers:{apikey:SB_KEY}}).then(r=>r.ok?r.json():[]).then(a=>{CTD[L]=(a[0]&&a[0].d)||{};if(a[0])CTDD[L]=a[0].day;return CTD[L]}).catch(()=>{CTD[L]={};return CTD[L]});
   return CTDP[L];
 }
-const ctNow=L=>L==='j'&&CTJ?CTJ:CTD[L];
+const ctNow=L=>L==='j'&&CTJ?CTJ:L==='e'&&CTE?CTE:CTD[L];
 function rest(s,L=PREF.lang){const d=ctNow(L);if(!d)return null;const miss=prog(s,L).ids.filter(i=>cnt(i,L)<=0);let sum=0,no=0,rn=0,rsum=0;for(const i of miss){const x=d[i],reg=C(i)[10]==='Reg';if(reg)rn++;if(x){sum+=x[0];if(reg)rsum+=x[0]}else no++}return{n:miss.length,sum,no,rn,rsum}}
 function restHtml(s){
   const L=PREF.lang,r=rest(s,L);
