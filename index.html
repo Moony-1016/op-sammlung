@@ -289,6 +289,21 @@ textarea{height:120px;padding:10px;font-size:13px}
 .tile.big .k{color:var(--deep);opacity:.75}.tile.big .v{font-size:26px}
 .tile.wide{grid-column:span 2}
 .lsplit{display:flex;height:8px;border-radius:6px;overflow:hidden;margin-top:8px;background:var(--track)}
+.today{font-size:12px;color:var(--mute);margin-top:16px;text-transform:capitalize}
+.hv{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:2px;font-size:13px;font-weight:600}.hvv{font-size:28px;font-weight:700;letter-spacing:-.01em}
+.hvs{font-size:11.5px;color:var(--mute);margin-top:2px;line-height:1.4}
+.hrow{display:flex;align-items:center;gap:8px;margin-top:14px}.hseg{flex:1}.hseg button{flex:1}
+.hic{width:38px;height:38px;border-radius:10px;background:var(--panel);display:grid;place-items:center;color:var(--ink);flex:none}
+.hlink{color:var(--acc);font-weight:700;font-size:14px;text-decoration:none;flex:none;padding:0 4px}
+.hsec{margin-top:22px}.hsh{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--mute);font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em}.hsh a{color:var(--acc);text-decoration:none;text-transform:none;letter-spacing:0}
+.goal{background:var(--panel);border-radius:14px;padding:13px}.gt2{font-size:16px;font-weight:700}.gsub{font-size:12.5px;color:var(--mute);margin-top:2px}
+.gbar{height:5px;border-radius:3px;background:var(--track);margin:10px 0 6px;overflow:hidden}.gbar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.gbtn{margin-top:10px;height:34px;font-size:13px;padding:0 14px;display:inline-flex;align-items:center;text-decoration:none}
+.gnext{font-size:12.5px;color:var(--mute);margin-top:8px;line-height:1.6}.gnext a{color:var(--ink);text-decoration:none;font-weight:600}
+.hstrip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.hstrip::-webkit-scrollbar{display:none}.hstrip>button{flex:none;width:64px;position:relative}
+.hstrip .own{position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--acc);color:var(--deep);font-size:10px;font-weight:800;display:grid;place-items:center}
+.hlist button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:9px 0;border-top:1px solid var(--line);text-align:left;font-size:14px;font-weight:600}.hlist button:first-child{border-top:0}.hlist small{color:var(--mute);font-weight:500;font-size:11.5px;margin-left:4px}
+body.home #langs{display:none}
 .hello{font:400 26px/1 Bangers,Outfit,sans-serif;letter-spacing:.04em;color:var(--acc);margin:16px 0 0}
 .lpickers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .lgo{background:var(--panel);border-radius:14px;padding:10px 10px 9px;text-align:left;border:1.5px solid transparent}.lgo.on{border-color:var(--acc)}
@@ -460,43 +475,46 @@ const setRegOK=s=>setIn(s);
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),1600)};
 
 // ---------- views ----------
+function goals(){const L=PREF.lang,d=ctNow(L)||{},out=[];
+  for(const st of CAT.sets){if(!setIn(st)||['promo','special'].includes(st.k)||st.c==='DON')continue;
+    const ids=rlist(st).filter(i=>regOK(i)&&!i.startsWith('DON-'));if(!ids.some(i=>cnt(i)>0))continue;
+    const reg=ids.filter(i=>C(i)[10]==='Reg'),cost=a=>{let s=0,n=0;for(const i of a){const x=d[i];if(x){s+=x[0];n++}}return{s,n}};
+    const mr=reg.filter(i=>cnt(i)<=0),ma=ids.filter(i=>cnt(i)<=0);
+    if(mr.length)out.push({st,reg:1,miss:mr.length,tot:reg.length,c:cost(mr)});
+    if(ma.length&&ma.length!==mr.length)out.push({st,reg:0,miss:ma.length,tot:ids.length,c:cost(ma)});}
+  out.sort((a,b)=>a.miss-b.miss||a.c.s-b.c.s);const seen=new Set(),res=[];for(const g of out){if(seen.has(g.st.c))continue;seen.add(g.st.c);res.push(g);if(res.length>=3)break}return res}
 function vStart(){
-  let uniq=0,all=0,mk=0,mkPrev=0,eur=0,psaN=0;if(!CTP[PREF.lang])ctLoadP(PREF.lang).then(()=>{if(location.hash==='#start'||location.hash==='')softRender()});const byL={e:0,j:0,c:0};
-  for(const id in S.own){if(!CAT.cards[id])continue;for(const l in S.own[id])byL[l]=(byL[l]||0)+S.own[id][l];
-    const t=cnt(id);if(!t)continue;uniq++;all+=t;const v=S.val[id]||{};if(v.w||v.p)eur+=t*(+(v.p||v.w));
+  let uniq=0,all=0,mk=0,mkPrev=0,psaN=0;if(!CTP[PREF.lang])ctLoadP(PREF.lang).then(()=>{if(location.hash==='#start'||location.hash==='')softRender()});
+  if(!ctNow(PREF.lang))ctLoad(PREF.lang).then(()=>{if(location.hash==='#start'||location.hash==='')softRender()});
+  for(const id in S.own){if(!CAT.cards[id])continue;
+    const t=cnt(id);if(!t)continue;uniq++;all+=t;
     const pr=priceOf(id);const ps=psa10Copies(id),pp=CTP[PREF.lang]&&CTP[PREF.lang][id]?CTP[PREF.lang][id][1]:null;
     if(ps&&pp!=null){mk+=ps*pp;mkPrev+=ps*pp;psaN+=ps}
     const rest=t-(ps&&pp!=null?ps:0);if(pr!=null&&rest>0){mk+=rest*pr;const w=wk(id);mkPrev+=rest*(w!=null&&w>-100?pr/(1+w/100):pr)}}
-  const tot=byL.e+byL.j+byL.c||1,chg=mkPrev?(mk-mkPrev)/mkPrev*100:null;
-  const sp=CAT.sets.filter(setRegOK).map(st=>[st,prog(st)]).filter(([,p])=>p.t);
-  const done=sp.filter(([,p])=>p.h===p.t).length,near=sp.filter(([st,p])=>p.h&&p.t-p.h>0&&!['promo','special'].includes(st.k)).sort((a,b)=>(a[1].t-a[1].h)-(b[1].t-b[1].h)).slice(0,3);
-  const best=Object.keys(S.own).filter(i=>CAT.cards[i]&&cnt(i)).map(i=>[i,bestVal(i)]).filter(x=>x[1]).sort((a,b)=>b[1].x-a[1].x).slice(0,5);
-  const recent=Object.keys(S.ts).filter(i=>CAT.cards[i]&&cnt(i)).sort((a,b)=>S.ts[b]-S.ts[a]).slice(0,15);
+  const chg=mkPrev?(mk-mkPrev)/mkPrev*100:null;
+  const recent=Object.keys(S.ts).filter(i=>CAT.cards[i]&&cnt(i)).sort((a,b)=>S.ts[b]-S.ts[a]).slice(0,12);
   const favs=S.fav.filter(i=>CAT.cards[i]&&regOK(i));
-  const LC={e:'var(--acc)',j:'var(--mute)',c:'var(--sea)'};
-  const lt=l=>{let n=0;for(const id in S.own){if(CAT.cards[id])n+=(S.own[id][l]||0)}return n};
-  const langTiles=`<div class="lpickers">${[['e','EN','Englisch'],['j','JP','Japanisch'],['c','CN','Chinesisch']].map(([l,k,n])=>`<button class="lgo ${PREF.lang===l?'on':''}" data-goset="${l}"><b>${k}</b><span>${n}</span><small>${lt(l).toLocaleString('de-DE')} Karten · Sets ›</small></button>`).join('')}</div>`;
-  return`<div class="hello">Deine Sammlung</div>${langTiles}
-  <label class="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Luffy, OP01-001, Nami SEC …" value="${esc(ui.q)}" autocomplete="off"></label>
-  <div id="res">${results()}</div>
-  <div class="bento">
-    <div class="tile big"><div class="k">${'Wert auf '+LANG[PREF.lang]+' · '+SRC[PREF.lang]}</div><div class="v">${fmtE(mk)||'0,00 €'}</div>${psaN?`<div class="k">inkl. ${psaN}× PSA 10 zum CardTrader-PSA-10-Preis</div>`:''}<div class="k" style="font-size:10px;margin-top:3px">Angebotspreise der Verkäufer – der Wert kann etwas höher ausfallen als bei echten Verkäufen.</div><div class="k">${chg!=null&&Math.abs(chg)>=0.05?(chg>0?'▲ +':'▼ ')+chg.toLocaleString('de-DE',{maximumFractionDigits:1})+' % diese Woche':'Stand '+pdate()}</div></div>
-    <a class="tile" href="#sets"><div class="k">Karten (${LANG[PREF.lang]})</div><div class="v">${all.toLocaleString('de-DE')}</div><div class="k">${uniq.toLocaleString('de-DE')} verschiedene</div></a>
-    <a class="tile" href="#sets"><div class="k">Sets komplett</div><div class="v">${done}</div><div class="k">von ${sp.length}</div></a>
-    <div class="tile wide"><div class="k">Sprachen in der Sammlung</div><div class="lsplit">${['e','j','c'].map(l=>`<i style="width:${byL[l]/tot*100}%;background:${LC[l]}"></i>`).join('')}</div>
-      <div class="k" style="margin-top:6px">${['e','j','c'].map(l=>`<span style="color:${LC[l]}">●</span> ${{e:'EN',j:'JP',c:'CN'}[l]} ${byL[l].toLocaleString('de-DE')}`).join(' · ')}</div></div>
-    <div class="tile wide"><div class="k">Fast komplett</div>${near.length?near.map(([st,p])=>`<a href="#set-${st.c}" style="display:flex;justify-content:space-between;text-decoration:none;margin-top:6px;font-weight:700"><span>${esc(st.c)} · ${esc(st.n)}</span><span style="color:var(--acc);flex:none;margin-left:8px">noch ${p.t-p.h}</span></a>`).join(''):'<div class="k" style="margin-top:6px">Sobald du Karten abhakst, siehst du hier, welche Sets fast voll sind.</div>'}</div>
-  </div>
-  ${eur&&PREF.lang!=='c'?`<div class="note">Eigene Werte (PSA 10 / eingetragen): ${fmtE(eur)}</div>`:''}
-  <h2>FAVORITEN <span class="n">${favs.length}</span><a class="more" href="#favoriten">ALLE ›</a></h2>
-  ${favs.length?`<div class="strip">${favs.slice(0,20).map(i=>`<button data-card="${i}" class="fv">${img(i)}</div>${cnt(i)?'<b class="own">✓</b>':''}</button>`).join('')}</div>`:'<div class="empty">Tippe bei einer Karte auf ♡, um sie hier zu sammeln.</div>'}
-  <h2>WERTVOLLSTE KARTEN</h2>
-  <div class="box">${best.length?best.map(([i,b])=>`<button class="row" style="width:100%;text-align:left" data-card="${i}"><div style="width:52px">${img(i)}</div></div><div class="grow"><div class="nm">${esc(C(i)[1])}</div><div class="sub"><span class="tag ${b.l==='PSA 10'?'acc':''}">${b.l}</span>${esc(C(i)[0])}</div></div><div class="price">${fmtE(b.x)}<div>${wkChip(i)}</div></div></button>`).join(''):'<div class="empty">Sobald du Karten abhakst, erscheinen hier die wertvollsten.</div>'}</div>
-  ${movers()}
-  <h2>ZULETZT HINZUGEFÜGT</h2>
-  ${recent.length?`<div class="strip">${recent.map(i=>`<button data-card="${i}">${img(i)}</div></button>`).join('')}</div>`:'<div class="empty">Noch keine Karten abgehakt.</div>'}
-  <h2>DECKS <span class="n">${S.decks.length}</span><a class="more" href="#decks">ALLE ›</a></h2>
-  <div class="box">${S.decks.length?S.decks.map(deckRow).join(''):'<div class="empty">Noch kein Deck angelegt.</div>'}</div>`;
+  const today=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+  const gs=goals(),g=gs[0];
+  const mv=Object.keys(S.own).filter(i=>CAT.cards[i]&&cnt(i)&&wk(i)!=null&&Math.abs(wk(i))>=1).map(i=>[i,wk(i)]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,5);
+  const wkTxt=chg!=null&&Math.abs(chg)>=0.05?`<span style="color:${chg>=0?'#86dba0':'#ff8f8f'}">${chg>0?'▲ +':'▼ '}${chg.toLocaleString('de-DE',{maximumFractionDigits:1})} % diese Woche</span>`:'';
+  const strip=(ids,own)=>`<div class="hstrip">${ids.map(i=>`<button data-card="${i}" class="fv">${img(i)}</div>${own&&cnt(i)?'<b class="own">✓</b>':''}</button>`).join('')}</div>`;
+  return`<div class="today">${today}</div>
+  <div class="hv"><span class="hvv">${fmtE(mk)||'0,00 €'}</span>${wkTxt}</div>
+  <div class="hvs">${LANG[PREF.lang]} · ${all.toLocaleString('de-DE')} Karten (${uniq.toLocaleString('de-DE')} verschiedene)${psaN?` · inkl. ${psaN}× PSA 10`:''} · Angebotspreise der Verkäufer, Stand ${pdate()}</div>
+  <div class="hrow"><div class="fseg hseg">${['e','j','c'].map(l=>`<button data-l="${l}" class="${PREF.lang===l?'on':''}">${{e:'EN',j:'JP',c:'CN'}[l]}</button>`).join('')}</div><button class="hic" data-act="hsearch" aria-label="Suchen">${ui.hs||ui.q?'✕':'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'}</button><a class="hlink" href="#sets">Sets ›</a></div>
+  ${ui.hs||ui.q?`<label class="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Luffy, OP01-001, Nami SEC …" value="${esc(ui.q)}" autocomplete="off"></label><div id="res">${results()}</div>`:''}
+  <div class="hsec"><div class="hsh"><span>Nächstes Ziel</span></div>
+  ${g?`<div class="goal"><div class="gt2">${esc(g.st.c)} · ${g.reg?'reguläre Karten':'komplett'}</div><div class="gsub">${esc(g.st.n)}</div>
+    <div class="gbar"><i style="width:${Math.round((g.tot-g.miss)/g.tot*100)}%"></i></div>
+    <div class="gsub">noch ${g.miss} ${g.miss===1?'Karte':'Karten'}${g.c.n?` · zusammen ab ${fmtE(g.c.s)}`:''}${g.miss-g.c.n>0&&g.c.n?` (${g.miss-g.c.n} ohne Angebot)`:''}</div>
+    <button class="btn line gbtn" data-goal="${g.st.c}" data-greg="${g.reg}">Fehlende ansehen</button></div>
+    ${gs.length>1?`<div class="gnext">Danach: ${gs.slice(1).map(x=>`<a href="#set-${x.st.c}" data-goal="${x.st.c}" data-greg="${x.reg}">${esc(x.st.c)}${x.reg?' regulär':''} (noch ${x.miss})</a>`).join(' · ')}</div>`:''}`
+   :`<div class="goal"><div class="gsub">Sobald du Karten einträgst, zeigt dir die App hier das Set, das du als Nächstes vervollständigen kannst.</div><a class="btn line gbtn" href="#scan">Karten scannen</a></div>`}</div>
+  <div class="hsec"><div class="hsh"><span>Zuletzt eingetragen</span></div>${recent.length?strip(recent):'<div class="gsub">Noch keine Karten eingetragen.</div>'}</div>
+  <div class="hsec"><div class="hsh"><span>Preisbewegungen deiner Karten</span><span>7 Tage</span></div>
+  ${mv.length?`<div class="hlist">${mv.map(([i,w])=>`<button data-card="${i}"><span>${esc(C(i)[1])} <small>${C(i)[0]}${C(i)[10]!=='Reg'?' · '+vname(C(i)[10]):''}</small></span><b style="color:${w>=0?'#86dba0':'#ff8f8f'}">${w>0?'▲ +':'▼ '}${w.toLocaleString('de-DE',{maximumFractionDigits:1})} %</b></button>`).join('')}</div>`:`<div class="gsub">${PREF.lang==='c'||(PREF.lang==='j'&&!CTJW)||(PREF.lang==='e'&&CTE&&!CTEW)?'Erscheint, sobald Preise von einer ganzen Woche vorliegen.':'Gerade keine nennenswerten Bewegungen.'}</div>`}</div>
+  <div class="hsec"><div class="hsh"><span>Favoriten</span><a href="#favoriten">alle ›</a></div>${favs.length?strip(favs.slice(0,20),1):'<div class="gsub">Tippe bei einer Karte auf ♡, um sie hier zu sammeln.</div>'}</div>`;
 }
 function results(){
   const q=ui.q.trim().toLowerCase();if(q.length<2)return'';
@@ -1062,10 +1080,11 @@ function render(){
   $('#back').classList.toggle('hidden',!back);$('#back').dataset.to=back||'';
   $('#logo').classList.toggle('hidden',!!back);$('#title').classList.toggle('hidden',!back);$('#title').textContent=title;
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===(r==='sets'?'start':r)));
+  document.body.classList.toggle('home',r==='start'&&!back);
   document.querySelectorAll('#langs button').forEach(b=>b.classList.toggle('on',b.dataset.l===PREF.lang));
 }
 let lastHash='';
-addEventListener('hashchange',()=>{const h=location.hash;if(h!==lastHash){ui.quick=false;ui.cq='';ui.filt={st:'all',v:[],r:[],c:[],t:[]};ui.sort='no';scrollTo(0,0)}lastHash=h;render()});
+addEventListener('hashchange',()=>{const h=location.hash;if(h!==lastHash){ui.quick=false;ui.cq='';ui.filt=ui.pendFilt||{st:'all',v:[],r:[],c:[],t:[]};ui.pendFilt=null;ui.sort='no';scrollTo(0,0)}lastHash=h;render()});
 
 // ---------- events ----------
 document.addEventListener('click',e=>{
@@ -1083,6 +1102,7 @@ document.addEventListener('click',e=>{
   if(d.view){PREF.view=d.view;savePref();render();return}
   if(d.setsview){PREF.setsView=d.setsview;savePref();render();return}
   if(d.pmode){ui.pmode=d.pmode;const sid=$('#sheet').dataset.id;if(sid){const sc=$('#sheet>div').scrollTop;openCard(sid);$('#sheet>div').scrollTop=sc}return}
+  if(d.goal){ui.pendFilt={st:'miss',v:d.greg==='1'?['Reg']:[],r:[],c:[],t:[]};location.hash='#set-'+d.goal;return}
   if(d.goset){PREF.lang=d.goset;if(d.goset!=='e')PREF.asiaLang=d.goset;savePref();location.hash='#sets';return}
   if(d.flist){ui.flist=d.flist;render();return}
   if(d.tl){const l=S.lists.find(x=>x.id===d.tl),id=$('#sheet').dataset.id;if(l&&id){const k=l.ids.indexOf(id);k<0?l.ids.unshift(id):l.ids.splice(k,1);queueMeta();refreshLists(id);toast(k<0?'Zu „'+l.n+'“ hinzugefügt':'Aus „'+l.n+'“ entfernt')}return}
@@ -1111,6 +1131,7 @@ document.addEventListener('click',e=>{
       window.scrollTo({top:0,behavior:'smooth'});break}
     case'slogclear':SLOG=[];saveSlog();drawScan();break;
     case'slogundo':{const x=SLOG.find(e=>String(e.t)===d.t);if(x&&x.add&&!x.undo){setCnt(x.id,x.add,Math.max(0,cnt(x.id,x.add)-1));x.undo=1;saveSlog();drawScan();toast(C(x.id)[0]+' −1 ('+LANG[x.add]+')')}break}
+    case'hsearch':{if(ui.hs||ui.q){ui.hs=false;ui.q=''}else ui.hs=true;render();if(ui.hs)$('#q')?.focus();break}
     case'freset':ui.filt={st:'all',v:[],r:[],c:[],t:[]};refreshSet();break;
     
     case'hidedone':PREF.hideDone=!PREF.hideDone;savePref();render();break;
@@ -1183,7 +1204,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261214-1751';
+const APPV='20261214-1800';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
