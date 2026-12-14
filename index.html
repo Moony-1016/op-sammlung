@@ -248,6 +248,9 @@ textarea{height:120px;padding:10px;font-size:13px}
 .lform{display:flex;gap:8px;margin:4px 0 10px}.lform input{flex:1;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--deep);color:var(--ink);padding:0 12px;font-size:16px}
 .grab{flex-wrap:wrap}#lpick{flex-basis:100%;padding:0 6px}.lpick{background:var(--panel);border-radius:14px;padding:12px;margin-top:6px}.lpick b{display:block;margin-bottom:8px}
 .lpc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.lpc button{height:36px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);font-weight:700;font-size:14px}.lpc button.on{background:var(--acc);color:var(--deep);border-color:var(--acc)}
+.zf{margin-top:12px}.zh{font-size:13px;color:var(--mute);font-weight:700;margin-bottom:6px}
+.zrow{display:grid;gap:8px;align-items:center;margin-bottom:6px}.zrow .zi{font-size:12px;color:var(--mute);font-weight:700}
+.zrow select{width:100%;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--deep);color:var(--ink);padding:0 10px;font-size:15px}
 .lsel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 4px}.lsel span{font-size:13px;color:var(--mute);font-weight:700;margin-right:4px}
 .lsel button{height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);font-weight:700;font-size:13px}.lsel button.on{background:var(--acc);color:var(--deep);border-color:var(--acc)}
 .gcell .own{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--acc);color:var(--deep);font-size:11px;font-weight:800;display:grid;place-items:center;z-index:2}
@@ -391,9 +394,6 @@ function listen(){
     if(Object.keys(o).length)S.own[r.card_id]=o;else{delete S.own[r.card_id];delete S.ts[r.card_id]}cache();softRender();
   }).on('postgres_changes',{event:'*',schema:'public',table:'meta',filter:'user_id=eq.'+uid},p=>{
     if(metaDirty||!p.new)return;S.fav=p.new.fav||[];S.decks=p.new.decks||[];S.val=p.new.val||{};S.lists=p.new.lists||[];cache();softRender();
-  }).on('postgres_changes',{event:'INSERT',schema:'public',table:'scan_events',filter:'user_id=eq.'+uid},p=>{
-    const r=p.new;if(!r||RECV.some(x=>x.id===r.id))return;RECV.unshift(r);
-    if(location.hash==='#empfang'){navigator.vibrate?.(60);renderRecv()}
   }).subscribe();
   addEventListener('focus',()=>loadCloud().catch(()=>{}));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCloud().catch(()=>{})});
@@ -442,11 +442,15 @@ const ZST={MT:'Mint',NM:'Near Mint',EX:'Excellent',GD:'Good',LP:'Light Played',P
 const GRADERS=['PSA','BGS','CGC'],GRADES=['10','9.5','9','8.5','8','7.5','7','6.5','6','5.5','5','4.5','4','3.5','3','2.5','2','1.5','1'];
 const zParse=k=>{const m=/^(PSA|BGS|CGC) (\d+(?:\.5)?)$/.exec(k||'');return m?{g:m[1],n:m[2]}:null};
 const zlab=k=>ZST[k]||k||'';
-function zField(v,L){const k=((v.z||{})[L])||'',gr=zParse(k),sel=gr?'G:'+gr.g:k;
+const zList=(v,L)=>{const z=((v||{}).z||{})[L];return Array.isArray(z)?z.slice():z?[z]:[]};
+const zBest=(v,L)=>{const l=zList(v,L).map(zParse).filter(Boolean);if(!l.length)return null;return l.sort((a,b)=>b.n-a.n)[0]};
+function zRow(k,i,n){const gr=zParse(k),sel=gr?'G:'+gr.g:k;
   const opts=['',...Object.keys(ZST)].map(x=>`<option value="${x}" ${sel===x?'selected':''}>${x?ZST[x]+' ('+x+')':'– nicht angegeben –'}</option>`).join('')
     +`<optgroup label="Gegradet">${GRADERS.map(g=>`<option value="G:${g}" ${sel==='G:'+g?'selected':''}>${g} (gegradet)</option>`).join('')}</optgroup>`;
   const gs=gr?(gr.g==='PSA'?GRADES.filter(x=>!x.includes('.')||x==='1.5'):GRADES):[];
-  return`<div class="fields" id="zf" style="grid-template-columns:${gr?'1fr 1fr':'1fr'}"><label class="f">Zustand (${LANG[L]})<select id="vz">${opts}</select></label>${gr?`<label class="f">${gr.g}-Note<select id="vg">${gs.map(x=>`<option value="${x}" ${gr.n===x?'selected':''}>${gr.g} ${x.replace('.',',')}</option>`).join('')}</select></label>`:''}</div>`}
+  return`<div class="zrow" style="grid-template-columns:${n>1?'64px ':''}minmax(0,1fr)${gr?' minmax(0,1fr)':''}">${n>1?`<span class="zi">${i+1}. Stück</span>`:''}<select class="zsel" data-i="${i}" aria-label="Zustand Exemplar ${i+1}">${opts}</select>${gr?`<select class="gsel" data-i="${i}" aria-label="${gr.g}-Note">${gs.map(x=>`<option value="${x}" ${gr.n===x?'selected':''}>${gr.g} ${x.replace('.',',')}</option>`).join('')}</select>`:''}</div>`}
+function zField(v,L,id){const n=Math.max(1,cnt(id,L)),l=zList(v,L);while(l.length<n)l.push('');
+  return`<div id="zf" class="zf"><div class="zh">Zustand (${LANG[L]})${n>1?` · ${n} Exemplare`:''}</div>${l.slice(0,n).map((k,i)=>zRow(k,i,n)).join('')}${l.length>n&&l.slice(n).some(Boolean)?`<div class="note" style="margin:4px 0 0">Weitere gespeicherte Angaben erscheinen wieder, wenn du die Anzahl erhöhst.</div>`:''}</div>`}
 function zstOf(v){const g=/\b(psa|bgs|cgc)\s*(10|[1-9](?:[.,]5)?)\b/i.exec(v||'');if(g)return g[1].toUpperCase()+' '+g[2].replace(',','.');
   v=(v||'').trim().toLowerCase().replace(/[_-]/g,' ');if(!v)return'';for(const k in ZST)if(v===k.toLowerCase()||v===ZST[k].toLowerCase())return k;if(/near|nm/.test(v))return'NM';if(/^m/.test(v))return'MT';if(/excel|^ex/.test(v))return'EX';if(/light|^lp/.test(v))return'LP';if(/^good|^gd/.test(v))return'GD';if(/played|^pl/.test(v))return'PL';if(/poor|^po/.test(v))return'PO';return''}
 function bestVal(id){const v=S.val[id]||{};return v.p?{x:+v.p,l:'PSA 10',e:1}:v.w?{x:+v.w,l:'Mein Wert',e:1}:priceOf(id)!=null?{x:priceOf(id),l:SRC[PREF.lang],e:1}:null}
@@ -457,10 +461,12 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.remove('hidden')
 
 // ---------- views ----------
 function vStart(){
-  let uniq=0,all=0,mk=0,mkPrev=0,eur=0;const byL={e:0,j:0,c:0};
+  let uniq=0,all=0,mk=0,mkPrev=0,eur=0,psaN=0;if(!CTP[PREF.lang])ctLoadP(PREF.lang).then(()=>{if(location.hash==='#start'||location.hash==='')softRender()});const byL={e:0,j:0,c:0};
   for(const id in S.own){if(!CAT.cards[id])continue;for(const l in S.own[id])byL[l]=(byL[l]||0)+S.own[id][l];
     const t=cnt(id);if(!t)continue;uniq++;all+=t;const v=S.val[id]||{};if(v.w||v.p)eur+=t*(+(v.p||v.w));
-    const pr=priceOf(id);if(pr!=null){mk+=t*pr;const w=wk(id);mkPrev+=t*(w!=null&&w>-100?pr/(1+w/100):pr)}}
+    const pr=priceOf(id);const ps=psa10Copies(id),pp=CTP[PREF.lang]&&CTP[PREF.lang][id]?CTP[PREF.lang][id][1]:null;
+    if(ps&&pp!=null){mk+=ps*pp;mkPrev+=ps*pp;psaN+=ps}
+    const rest=t-(ps&&pp!=null?ps:0);if(pr!=null&&rest>0){mk+=rest*pr;const w=wk(id);mkPrev+=rest*(w!=null&&w>-100?pr/(1+w/100):pr)}}
   const tot=byL.e+byL.j+byL.c||1,chg=mkPrev?(mk-mkPrev)/mkPrev*100:null;
   const sp=CAT.sets.filter(setRegOK).map(st=>[st,prog(st)]).filter(([,p])=>p.t);
   const done=sp.filter(([,p])=>p.h===p.t).length,near=sp.filter(([st,p])=>p.h&&p.t-p.h>0&&!['promo','special'].includes(st.k)).sort((a,b)=>(a[1].t-a[1].h)-(b[1].t-b[1].h)).slice(0,3);
@@ -474,7 +480,7 @@ function vStart(){
   <label class="search"><span aria-hidden="true">🔍</span><input id="q" type="search" placeholder="Luffy, OP01-001, Nami SEC …" value="${esc(ui.q)}" autocomplete="off"></label>
   <div id="res">${results()}</div>
   <div class="bento">
-    <div class="tile big"><div class="k">${'Wert auf '+LANG[PREF.lang]+' · '+SRC[PREF.lang]}</div><div class="v">${fmtE(mk)||'0,00 €'}</div><div class="k">${chg!=null&&Math.abs(chg)>=0.05?(chg>0?'▲ +':'▼ ')+chg.toLocaleString('de-DE',{maximumFractionDigits:1})+' % diese Woche':'Stand '+pdate()}</div></div>
+    <div class="tile big"><div class="k">${'Wert auf '+LANG[PREF.lang]+' · '+SRC[PREF.lang]}</div><div class="v">${fmtE(mk)||'0,00 €'}</div>${psaN?`<div class="k">inkl. ${psaN}× PSA 10 zum CardTrader-PSA-10-Preis</div>`:''}<div class="k">${chg!=null&&Math.abs(chg)>=0.05?(chg>0?'▲ +':'▼ ')+chg.toLocaleString('de-DE',{maximumFractionDigits:1})+' % diese Woche':'Stand '+pdate()}</div></div>
     <a class="tile" href="#sets"><div class="k">Karten (${LANG[PREF.lang]})</div><div class="v">${all.toLocaleString('de-DE')}</div><div class="k">${uniq.toLocaleString('de-DE')} verschiedene</div></a>
     <a class="tile" href="#sets"><div class="k">Sets komplett</div><div class="v">${done}</div><div class="k">von ${sp.length}</div></a>
     <div class="tile wide"><div class="k">Sprachen in der Sammlung</div><div class="lsplit">${['e','j','c'].map(l=>`<i style="width:${byL[l]/tot*100}%;background:${LC[l]}"></i>`).join('')}</div>
@@ -604,7 +610,7 @@ function albumHtml(ids){
 function cardsHtml(ids){if(ids.length&&PREF.view==='album')return albumHtml(ids);return ids.length?(PREF.view==='grid'?`<div class="grid">${ids.map(i=>cell(i)).join('')}</div>`:`${lhead()}<div class="list lglist">${ids.map(lrow).join('')}</div>`):'<div class="empty" style="margin-top:16px">Keine Karten gefunden.</div>'}
 function cell(id,color){const c=C(id),n=cnt(id),fav=S.fav.includes(id);
   return`<button data-card="${id}" class="slotc gcell" aria-label="${esc(c[1])} ${c[0]}">${img(id,n||color?'':'miss')}${color&&n?'<b class="own">✓</b>':''}${fav?'<span class="fv">♥</span>':''}${n?`<span class="cnt">${n}</span>`:''}</div><span class="plus" role="button" data-plus="${id}" aria-label="${esc(c[1])} ${c[0]} hinzufügen">+</span><div class="no">${c[0]} · ${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}</div></button>`}
-function lrow(id){const c=C(id),n=cnt(id),fav=S.fav.includes(id),gz=zParse(((S.val[id]||{}).z||{})[PREF.lang]);
+function lrow(id){const c=C(id),n=cnt(id),fav=S.fav.includes(id),gz=zBest(S.val[id],PREF.lang);
   return`<div class="lg ${n?'':'miss'}"><button class="lgc" data-card="${id}"><span class="lno">${c[0]}</span>${img(id)}</div><span class="lnm"><b>${esc(c[1])}</b><small>${c[2]}${c[10]!=='Reg'?' · '+vname(c[10]):''}${fav?' · <i>♥</i>':''}${gz?` · <i class="gb">${gz.g} ${gz.n.replace('.',',')}</i>`:''}</small></span></button><button class="ladd ${n?'on':''}" data-add="${id}" aria-label="${esc(c[1])} ${c[0]} hinzufügen">${n?'✓'+(n>1?`<sup>${n}</sup>`:''):'+'}</button></div>`}
 function lhead(){const a=k=>ui.sort===k?' on':'';return`<div class="lgh"><div class="lgc"><button class="${a('no')}" data-lsort="no">Nr.</button><span></span><button class="${a('name')}" data-lsort="name">Karte</button></div><span></span></div>`}
 function vFav(){const cur=ui.flist&&S.lists.find(l=>l.id===ui.flist)?ui.flist:'fav',lst=S.lists.find(l=>l.id===cur);
@@ -657,20 +663,6 @@ function vScan(){const sm=stackMode();return`<div class="fopts" style="margin-to
   <label class="f" style="margin-top:14px">Oder Nummer eintippen<input id="manual" placeholder="z. B. OP05-119" autocomplete="off" autocapitalize="characters" style="display:block;width:100%;height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--deep);padding:0 12px;font-size:16px;margin-top:4px"></label>
   <div id="mhits"></div>
   <div class="note">Die Erkennung läuft direkt auf deinem Gerät. Gezählt wird für <b>${LANG[PREF.lang]}</b> – die Sprache stellst du oben um.</div>`}
-function vRecv(){return`<h2>SCAN-EMPFANG</h2>${uid?`<div class="box">Dieses Gerät empfängt jetzt die Scans von deinem Handy. Stell das Handy unter <b>Scan → „Als Kamera fürs andere Gerät“</b>. Gezählt wird hier für <b>${LANG[PREF.lang]}</b>.</div>`:`<div class="box">Bitte zuerst <a href="#login" style="color:var(--acc)">anmelden</a> – auf beiden Geräten mit demselben Konto.</div>`}
-  <div id="recv" class="hits"></div>`}
-let RECV=[];
-function renderRecv(){const el=$('#recv');if(!el)return;
-  el.innerHTML=RECV.length?RECV.map(r=>`<div class="box" style="padding:12px 14px"><div style="display:flex;align-items:center;gap:10px"><b style="flex:1">${esc(CAT.cards[r.code]?C(r.code)[0]+(C(r.code)[10]!=='Reg'?' '+vname(C(r.code)[10]):''):r.code)} <span style="color:var(--mute);font-weight:600;font-size:13px">${new Date(r.created_at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span></b><button class="btn line" data-act="recvdone" data-id="${r.id}">Erledigt</button></div><div class="hits">${hitsHtml(r.code)}</div></div>`).join(''):'<div class="empty">Noch keine Scans empfangen. Halte mit dem Handy eine Karte in den Rahmen.</div>'}
-async function loadRecv(){if(!sb||!uid)return;const since=new Date(Date.now()-6*3600e3).toISOString();
-  const {data}=await sb.from('scan_events').select('id,code,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(40);RECV=data||[];renderRecv()}
-let sentList=[];
-async function sendScan(code){
-  sentList.unshift({code,t:new Date(),ok:null});drawSent();
-  const {error}=sb&&uid?await sb.from('scan_events').insert({code,device:navigator.userAgent.includes('iPhone')?'iPhone':'Gerät'}):{error:1};
-  sentList[0].ok=!error;drawSent();if(error&&$('#scanst'))$('#scanst').textContent=uid?'Senden fehlgeschlagen – Verbindung prüfen':'Nicht gesendet – bitte zuerst anmelden';
-}
-function drawSent(){const el=$('#sent');if(!el)return;el.innerHTML=sentList.slice(0,12).map(x=>`<div class="li" style="padding:10px 14px"><div class="grow"><div class="nm" style="font-size:16px">${esc(x.code)} · ${esc((Object.values(CAT.cards).find(c=>c[0]===x.code)||[,''])[1])}</div><div class="sub" style="font-size:12px;color:var(--mute)">${x.t.toLocaleTimeString('de-DE')}</div></div><b style="color:${x.ok===false?'#ff8f8f':'#86dba0'}">${x.ok===null?'…':x.ok?'gesendet ✓':'Fehler'}</b></div>`).join('')}
 function vProfil(){return`<h2>KONTO</h2><div class="box">${uid?`<div>Angemeldet – deine Sammlung ist auf allen Geräten synchron.</div><div class="tools"><button class="btn line" data-act="logout">Abmelden</button></div><div class="note">Scan-Empfang: Mit dem Handy scannen, die Karte erscheint hier auf diesem Gerät.</div>`:`<div>Nicht angemeldet – deine Sammlung liegt nur auf diesem Gerät.</div><div class="tools"><a class="btn on" href="#login">Anmelden</a></div>`}</div>
   <h2>SPRACHE & ANSICHT</h2><div class="box">
   <div class="fopts">${['e','j','c'].map(l=>`<button data-setlang="${l}" class="${PREF.lang===l?'on':''}">${LANG[l]}</button>`).join('')}</div>
@@ -715,7 +707,7 @@ function openCard(id){
   <div id="ctbox"></div>
   <div class="own">${ok?`<div class="o"><span>Anzahl auf ${LANG[L]}</span><button class="step" data-st="${L}" data-d="-1" aria-label="weniger">−</button><b>${cnt(id,L)}</b><button class="step" data-st="${L}" data-d="1" aria-label="mehr">+</button></div>`:`<div class="o"><span>Diese Karte gibt es nicht auf ${LANG[L]}.</span></div>`}</div>
   ${listChips(id)}
-  ${ok?zField(v,L):''}
+  ${ok?zField(v,L,id):''}
   <div class="fields"><label class="f">Mein Wert (€)<input inputmode="decimal" id="vw" value="${esc(v.w||'')}" placeholder="z. B. 12,50"></label><label class="f">PSA 10 Wert (€)<input inputmode="decimal" id="vp" value="${esc(v.p||'')}" placeholder="z. B. 85"></label></div>
   <div class="links">
     <a href="https://www.cardmarket.com/de/OnePiece/Products/Search?searchString=${encodeURIComponent(c[0])}" target="_blank" rel="noopener">Cardmarket ↗</a>
@@ -833,17 +825,6 @@ function priceBlock(id,L){
   ${histTable(h)}<div class="note" style="font-size:10.5px;margin-top:3px">Cardmarket, Stand ${CAT.priceDate}.</div>`;
 }
 function closeSheet(){$('#sheet').classList.add('hidden');document.body.style.overflow='';render()}
-function openFilter(){
-  const f=ui.filt,g=(k,arr,lab=x=>x)=>arr.map(x=>`<button data-fk="${k}" data-fv="${esc(x)}" class="${(k==='st'?f.st===x:f[k].includes(x))?'on':''}">${lab(x)}</button>`).join('');
-  $('#sheetIn').innerHTML=`<div class="grab"><button data-act="reset" aria-label="Zurücksetzen">↺</button><b>Filter & Sortierung</b><button data-act="close" aria-label="Schließen">✕</button></div>
-  <label class="f">Anzeigen</label><div class="fopts">${g('st',['all','have','miss','fav'],x=>({all:'Alle',have:'Im Besitz',miss:'Offen',fav:'Favoriten'}[x]))}</div>
-  <label class="f">Sortierung</label><div class="fopts">${['no','name','price','chg'].filter(x=>x!=='chg'||PREF.lang!=='c').map(x=>`<button data-sort="${x}" class="${ui.sort===x?'on':''}">${{no:'Nummer',name:'Name',price:'Wert',chg:'Wochenänderung'}[x]}</button>`).join('')}</div>
-  <label class="f">Version</label><div class="fopts">${g('v',['Reg','Alt','SP'],vname)}</div>
-  <label class="f">Seltenheit</label><div class="fopts">${g('r',RORD)}</div>
-  <label class="f">Farbe</label><div class="fopts">${g('c',Object.keys(COL),x=>`<i class="dot" style="background:${COL[x]}"></i>`)}</div>
-  <label class="f">Kartentyp</label><div class="fopts">${g('t',['Leader','Character','Event','Stage'])}</div>`;
-  $('#sheet').dataset.id='';$('#sheet').classList.remove('hidden');
-}
 
 // ---------- CSV ----------
 const LCODE={e:'EN',j:'JP',c:'CN'};
@@ -854,7 +835,7 @@ function csvExport(){
   const ids=new Set([...Object.keys(S.own),...S.fav,...Object.keys(S.val)]);
   for(const id of [...ids].sort()){if(!CAT.cards[id])continue;const c=C(id),v=S.val[id]||{},f=S.fav.includes(id)?'ja':'';
     const langs=Object.keys(S.own[id]||{});const base=[id,c[0],c[1],sets[id]||'',c[2],vname(c[10])];
-    const zz=l=>zlab((v.z||{})[l]);
+    const zz=l=>zList(v,l).filter(Boolean).map(x=>zParse(x)?x:zlab(x)).join(', ');
     if(!langs.length)rows.push([...base,'','0','',v.w||'',v.p||'',f]);
     for(const l of langs)rows.push([...base,LCODE[l],S.own[id][l],zz(l),v.w||'',v.p||'',f])}
   const txt='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n');
@@ -900,7 +881,7 @@ function csvPrepare(text){
     if(!id){bad.push(rawNo||raw||r.join(' '));continue}
     const qv=ci.qty>=0?parseInt(String(r[ci.qty]).replace(/[^0-9-]/g,''),10):1;const qty=isNaN(qv)?1:qv;
     const num=x=>{x=String(x||'').replace(',','.').replace(/[^0-9.]/g,'');return x&&!isNaN(+x)?x:''};
-    plan.push({id,l:langOf(ci.lang>=0?r[ci.lang]:'',def),qty,w:ci.w>=0?num(r[ci.w]):'',p:ci.p>=0?num(r[ci.p]):'',z:ci.z>=0?zstOf(r[ci.z]):'',fav:ci.fav>=0&&/^(ja|yes|y|1|true|x|♥)$/i.test((r[ci.fav]||'').trim())});
+    plan.push({id,l:langOf(ci.lang>=0?r[ci.lang]:'',def),qty,w:ci.w>=0?num(r[ci.w]):'',p:ci.p>=0?num(r[ci.p]):'',z:ci.z>=0?(()=>{const p=(r[ci.z]||'').split(/[;,\/|]+/).map(zstOf).filter(Boolean);return p.length>1?p:(p[0]||'')})():'',fav:ci.fav>=0&&/^(ja|yes|y|1|true|x|♥)$/i.test((r[ci.fav]||'').trim())});
   }
   CSVPLAN=plan;
   const byL={e:0,j:0,c:0};for(const x of plan)byL[x.l]+=Math.max(0,x.qty);
@@ -925,15 +906,6 @@ const normCode=t=>{t=(t||'').toUpperCase().replace(/\s+/g,'').replace(/[–—_]
   const m=t.match(/(PRB|OP|ST|EB|P)([0-9OILSB]{2})?-?([0-9OILSB]{3})/);if(!m)return'';
   const fix=x=>(x||'').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/S/g,'5').replace(/B/g,'8');
   return m[1]+(m[2]?fix(m[2]):'')+'-'+fix(m[3])};
-function showHits(code){const h=$('#hits');if(h)h.innerHTML=hitsHtml(code)}
-function hitsHtml(code,alts){
-  let pref=null;if(CAT.cards[code]){pref=code;code=C(code)[0]}
-  let ids=Object.keys(CAT.cards).filter(i=>C(i)[0]===code),own=ids.filter(i=>regOK(i)),list=own.length?own:ids;
-  if(pref)list=[pref,...list.filter(i=>i!==pref)];
-  const altH=(alts||[]).filter(i=>C(i)[0]!==code).slice(0,3);
-  return list.length?`<div style="font-weight:800">${code} · ${esc(C(list[0])[1])}</div>`+list.map(i=>{const c=C(i),n=cnt(i),b=bestVal(i);
-    return`<div class="li" ${i===pref?'style="border-left-color:#86dba0"':''}><button data-card="${i}" style="width:64px;flex:none">${img(i,n?'':'miss')}</div></button><div class="grow"><div class="nm" style="font-size:15px">${i===pref?'✓ ':''}${vname(c[10])} · ${c[2]}</div><div class="sub" style="font-size:12px;color:var(--mute)">${esc((CAT.sets.find(st=>st.p.includes(i))||{n:''}).n)}</div><div class="chips"><span class="chip">${n} vorhanden</span>${b?`<span class="chip">${fmtE(b.x)}</span>`:''}</div></div><button class="btn on" data-act="add1" data-id="${i}">+1</button></div>`}).join('')+(altH.length?'<div class="note" style="margin-top:4px">Nicht dabei? Ähnliche Karten:</div>'+altH.map(i=>{const c=C(i);return`<div class="li"><button data-card="${i}" style="width:48px;flex:none">${img(i)}</div></button><div class="grow"><div class="nm" style="font-size:14px">${c[0]} · ${esc(c[1])}</div><div class="sub" style="font-size:12px;color:var(--mute)">${vname(c[10])} · ${c[2]}</div></div><button class="btn line" data-act="add1" data-id="${i}">+1</button></div>`}).join(''):'')+'<div class="note">Tippe auf „+1“ bei der passenden Version. Danach einfach die nächste Karte scannen.</div>':'<div class="empty">Nummer nicht gefunden.</div>';
-}
 let camBusy=false;
 async function camStart(){
   const st=$('#scanst');if(!st||camBusy)return;
@@ -1078,13 +1050,12 @@ function render(){
   const h=location.hash.slice(1)||'start';let html,title='',back=false,r=h;
   if(h.startsWith('set-')){html=vSet(h.slice(4));title=h.slice(4);back='#sets';r='sets'}
   else if(h.startsWith('deck-')){html=vDeck(h.slice(5));title='Deck';back='#decks';r='decks'}
-  else html={start:vStart,sets:vSets,favoriten:vFav,decks:vDecks,profil:vProfil,login:vLogin,scan:vScan,empfang:vRecv}[h]?.()??vStart();
+  else html={start:vStart,sets:vSets,favoriten:vFav,decks:vDecks,profil:vProfil,login:vLogin,scan:vScan}[h]?.()??vStart();
   if(h==='sets'){back='#start';title='Sets · '+{e:'EN',j:'JP',c:'CN'}[PREF.lang]}
-  if(h==='login'||h==='empfang')r='profil';
+  if(h==='login')r='profil';
   if(h!=='scan')camStop();
   $('#view').innerHTML=html;
   if(h==='scan')camStart();
-  if(h==='empfang')loadRecv();
   $('#back').classList.toggle('hidden',!back);$('#back').dataset.to=back||'';
   $('#logo').classList.toggle('hidden',!!back);$('#title').classList.toggle('hidden',!back);$('#title').textContent=title;
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===(r==='sets'?'start':r)));
@@ -1118,9 +1089,8 @@ document.addEventListener('click',e=>{
   if(d.card&&!t.closest('#sheet')){
     openCard(d.card);return}
   if(d.tog){const id=d.tog;setCnt(id,PREF.lang,cnt(id)?0:1);render();return}
-  if(d.st){const id=sid;setCnt(id,d.st,cnt(id,d.st)+(+d.d));openCard(id);return}
-  if(d.fk){const f=ui.filt;if(d.fk==='st')f.st=f.st===d.fv&&d.fv!=='all'?'all':d.fv;else{const a=f[d.fk],i=a.indexOf(d.fv);i<0?a.push(d.fv):a.splice(i,1)}if($('#fbar'))refreshSet();else openFilter();return}
-  if(d.sort){ui.sort=d.sort;openFilter();return}
+  if(d.st){const id=sid;setCnt(id,d.st,cnt(id,d.st)+(+d.d));const sc=$('#sheet>div').scrollTop;openCard(id);$('#sheet>div').scrollTop=sc;return}
+  if(d.fk){const f=ui.filt;if(d.fk==='st')f.st=f.st===d.fv&&d.fv!=='all'?'all':d.fv;else{const a=f[d.fk],i=a.indexOf(d.fv);i<0?a.push(d.fv):a.splice(i,1)}refreshSet();return}
   if(d.dk){const dk=S.decks.find(x=>'#deck-'+x.id===location.hash);if(!dk)return;dk.cards[d.dk]=(dk.cards[d.dk]||0)+(+d.d);if(dk.cards[d.dk]<=0)delete dk.cards[d.dk];queueMeta();render();return}
   switch(d.act){
     case'close':closeSheet();break;
@@ -1138,12 +1108,7 @@ document.addEventListener('click',e=>{
       window.scrollTo({top:0,behavior:'smooth'});break}
     case'slogclear':SLOG=[];saveSlog();drawScan();break;
     case'slogundo':{const x=SLOG.find(e=>String(e.t)===d.t);if(x&&x.add&&!x.undo){setCnt(x.id,x.add,Math.max(0,cnt(x.id,x.add)-1));x.undo=1;saveSlog();drawScan();toast(C(x.id)[0]+' −1 ('+LANG[x.add]+')')}break}
-    case'add1':{const id=d.id;setCnt(id,PREF.lang,cnt(id)+1);toast(C(id)[1]+' +1 ('+LANG[PREF.lang]+')');if(location.hash==='#empfang')renderRecv();else{const h=$('#hits');if(h&&shown)h.innerHTML=hitsHtml(shown);else showHits(scanCode)}break}
-    case'recvdone':{const id=+d.id;RECV=RECV.filter(r=>r.id!==id);renderRecv();sb&&sb.from('scan_events').delete().eq('id',id).then(()=>{});break}
-    case'sendmanual':{sendScan(d.code);$('#manual').value='';$('#hits').innerHTML='';break}
     case'freset':ui.filt={st:'all',v:[],r:[],c:[],t:[]};refreshSet();break;
-    case'reset':ui.filt={st:'all',v:[],r:[],c:[],t:[]};ui.sort='no';openFilter();break;
-    case'filter':openFilter();break;
     
     case'hidedone':PREF.hideDone=!PREF.hideDone;savePref();render();break;
     case'newlist':listForm('new');break;
@@ -1183,13 +1148,14 @@ document.addEventListener('input',e=>{
   if(e.target.id==='sq'){ui.sq=e.target.value;$('#slist').innerHTML=setRows();return}
   if(e.target.id==='fsort'){ui.sort=e.target.value;refreshSet();return}
   if(e.target.id==='cq'){ui.cq=e.target.value;refreshSet();return}
-  if(e.target.id==='vz'||e.target.id==='vg'){const id=$('#sheet').dataset.id,L=PREF.lang;const v={...(S.val[id]||{})};const z={...(v.z||{})};
-    let val=e.target.value;
-    if(e.target.id==='vg'){const gr=zParse(z[L]);val=(gr?gr.g:'PSA')+' '+val}
-    else if(val.startsWith('G:')){const g=val.slice(2),old=zParse(z[L]);val=g+' '+(old&&(g!=='PSA'||!old.n.includes('.')||old.n==='1.5')?old.n:'10')}
-    if(val)z[L]=val;else delete z[L];if(Object.keys(z).length)v.z=z;else delete v.z;
+  if(e.target.classList.contains('zsel')||e.target.classList.contains('gsel')){const id=$('#sheet').dataset.id,L=PREF.lang,i=+e.target.dataset.i;const v={...(S.val[id]||{})};const z={...(v.z||{})};
+    const l=zList(v,L);while(l.length<=i)l.push('');let val=e.target.value;
+    if(e.target.classList.contains('gsel')){const gr=zParse(l[i]);val=(gr?gr.g:'PSA')+' '+val}
+    else if(val.startsWith('G:')){const g=val.slice(2),old=zParse(l[i]);val=g+' '+(old&&(g!=='PSA'||!old.n.includes('.')||old.n==='1.5')?old.n:'10')}
+    l[i]=val;while(l.length&&!l[l.length-1])l.pop();
+    if(!l.length)delete z[L];else z[L]=l.length===1?l[0]:l;if(Object.keys(z).length)v.z=z;else delete v.z;
     if(Object.keys(v).length)S.val[id]=v;else delete S.val[id];queueMeta();
-    const zf=$('#zf');if(zf)zf.outerHTML=zField(v,L);return}
+    const zf=$('#zf');if(zf)zf.outerHTML=zField(v,L,id);return}
   if(e.target.id==='vw'||e.target.id==='vp'){const id=$('#sheet').dataset.id;const v={...(S.val[id]||{})};const x=e.target.value.replace(',','.').replace(/[^\d.]/g,'');
     v[e.target.id==='vw'?'w':'p']=x;if(!v.w)delete v.w;if(!v.p)delete v.p;if(Object.keys(v).length)S.val[id]=v;else delete S.val[id];queueMeta()}
 });
@@ -1214,7 +1180,7 @@ async function loadCTJ(){
   }catch(e){CTJ=null}
 }
 // ---------- Auto-Update (Home-Bildschirm-App lädt sonst alte Version aus dem Cache) ----------
-const APPV='20261213-2355';
+const APPV='20261214-1613';
 async function checkUpdate(){
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
     if(j.v&&j.v!==APPV){const k='upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');location.replace(location.pathname+'?u='+j.v+location.hash)}}catch(e){}
@@ -1222,7 +1188,9 @@ async function checkUpdate(){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(checkUpdate,1500);
 // Neueste CardTrader-Preise je Sprache (für Set-Restkosten)
-const CTD={};const CTDP={};const CTDD={};
+const CTD={};const CTDP={};const CTDD={};const CTP={};const CTPP={};
+function ctLoadP(L){if(CTP[L])return Promise.resolve(CTP[L]);if(!CTPP[L])CTPP[L]=fetch(`${SB_URL}/rest/v1/ct_prices?select=d:data->p->${L}&order=day.desc&limit=1`,{headers:{apikey:SB_KEY}}).then(r=>r.ok?r.json():[]).then(a=>{CTP[L]=(a[0]&&a[0].d)||{};return CTP[L]}).catch(()=>{CTP[L]={};return CTP[L]});return CTPP[L]}
+function psa10Copies(id,L=PREF.lang){const t=cnt(id,L);return zList(S.val[id],L).slice(0,t).filter(x=>x==='PSA 10').length}
 function ctLoad(L){
   if(L==='j'&&CTJ)return Promise.resolve(CTJ);
   if(CTD[L])return Promise.resolve(CTD[L]);
